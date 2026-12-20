@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --ff-canvas: #13151a;
+    --ff-chrome: #0f1116;
+    --ff-surface: #1a1d24;
+    --ff-surface-hover: #21252f;
+    --ff-border: rgba(255, 255, 255, 0.07);
+    --ff-accent: #38bdf8;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    box-sizing: border-box;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+}
+
+body {
+  font-family: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: var(--ff-canvas);
+  color: #eceef2;
+  margin: 0;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Calm, eye-friendly matte dark canvas — zero dot noise, zero neon glare */
+.ff-canvas-bg {
+  background: linear-gradient(180deg, #151820 0%, #12141a 100%);
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft matte elevated card — relaxed on eyes */
+.ff-card {
+  background: #1a1d24;
+  border: 1px solid rgba(255, 255, 255, 0.068);
+  border-radius: 16px;
+}
+
+.ff-card-subtle {
+  background: #161920;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  border-radius: 14px;
+}
+
+.ff-card-interactive {
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.ff-card-interactive:hover {
+  background: #20242e;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Clean high-clarity primary CTA */
+.ff-btn-primary {
+  background: #38bdf8;
+  color: #0b111a;
+  font-weight: 600;
+  border: none;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.ff-btn-primary:hover:not(:disabled) {
+  background: #56cbf9;
+}
+
+.ff-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.ff-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: #e5e7eb;
+  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ff-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.ff-kbd {
+  font-family: "Cascadia Code", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #9ca3af;
+}

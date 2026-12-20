@@ -1,0 +1,31 @@
+name: Feature / Game Profile Request
+description: Suggest a new feature, game Pareto profile, or AI capability
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Request Type
+      options:
+        - New Game Pareto Profile
+        - AI / ML Engine Enhancement
+        - Telemetry / PresentMon Feature
+        - UI / UX Improvement
+        - Store / Config Scanner Support
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: Feature Details
+      description: Describe what you want added and why it helps PC gamers. If requesting a game profile, include the game's engine and config file path if known.
+    validations:
+      required: true
+
+  - type: textarea
+    id: benchmark
+    attributes:
+      label: Extra Context / Benchmarks (Optional)
+      description: Any setting cost measurements, config snippets, or screenshots.

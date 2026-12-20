@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+dist/
+dist-ssr/
+
+# Rust / Tauri build outputs
+src-tauri/target/
+src-tauri/gen/
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Environment & local secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Local AI training outputs
+training/outputs/
+training/*-gguf/
+*.gguf
+distillation_dataset.jsonl
