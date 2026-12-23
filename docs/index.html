@@ -163,7 +163,7 @@
     .trust-item p { font-size: 13px; color: #cbd5e1; }
 
     /* Pricing */
-    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; max-width: 820px; margin: 0 auto; }
+    .pricing-single { max-width: 580px; margin: 0 auto; }
     .price-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px;
       display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
@@ -448,41 +448,34 @@
 <section id="pricing">
   <div class="container">
     <div class="sec-head">
-      <div class="sec-kicker" data-tr="Şeffaf Fiyatlandırma" data-en="Transparent Pricing">Şeffaf Fiyatlandırma</div>
-      <h2 data-tr="Tüm Yerel Güç Her Zaman Ücretsiz." data-en="Full Local Power. Free Forever.">Tüm Yerel Güç Her Zaman Ücretsiz.</h2>
+      <div class="sec-kicker" data-tr="Sıfır Ödeme Duvarı" data-en="Zero Paywalls">Sıfır Ödeme Duvarı</div>
+      <h2 data-tr="Sonsuza Dek %100 Ücretsiz & Açık Kaynak." data-en="100% Free & Open-Source. Forever.">Sonsuza Dek %100 Ücretsiz & Açık Kaynak.</h2>
+      <p data-tr="Lisans anahtarı yok, cihaz kilidi yok, abonelik yok, reklam yok. Tüm özellikler ilk açılışta herkese açık."
+         data-en="No license keys, no 1-PC locks, no subscriptions, no ads. Every feature is unlocked from day one.">
+        Lisans anahtarı yok, cihaz kilidi yok, abonelik yok, reklam yok. Tüm özellikler ilk açılışta herkese açık.
+      </p>
     </div>
 
-    <div class="pricing-grid">
+    <div class="pricing-single">
       <div class="price-card featured">
         <div>
-          <span class="card-badge" data-tr="ÖNERİLEN · AÇIK KAYNAK" data-en="RECOMMENDED · OPEN SOURCE">ÖNERİLEN · AÇIK KAYNAK</span>
-          <h3>FrameForge Core</h3>
-          <div class="price-val mono">0 TL <span style="font-size:14px;color:var(--muted);font-weight:500;" data-tr="/ süresiz" data-en="/ forever">/ süresiz</span></div>
+          <span class="card-badge" data-tr="MIT LİSANSI · SINIRSIZ PC" data-en="MIT LICENSE · UNLIMITED PCS">MIT LİSANSI · SINIRSIZ PC</span>
+          <h3>FrameForge — Full Edition</h3>
+          <div class="price-val mono">0 TL <span style="font-size:14px;color:var(--muted);font-weight:500;" data-tr="/ süresiz · her özellik açık" data-en="/ forever · everything unlocked">/ süresiz · her özellik açık</span></div>
           <ul class="price-list">
-            <li data-tr="✅ 9 Mağaza Oyun Tarayıcı + 4D Pareto + SHA-256 Geri Alma" data-en="✅ 9-Store Scanner + 4D Pareto + SHA-256 Undo">✅ 9 Mağaza Oyun Tarayıcı + 4D Pareto + SHA-256 Geri Alma</li>
-            <li data-tr="✅ 5sn Silikon Benchmark + Kendi Kendini Eğiten ML" data-en="✅ 5s Silicon Bench + Self-Learning ML">✅ 5sn Silikon Benchmark + Kendi Kendini Eğiten ML</li>
-            <li data-tr="✅ Windows Boost, Başlangıç, Temizleyici, Ping & BIOS Rehberi" data-en="✅ Windows Boost, Startup, Cleaner, Ping & BIOS">✅ Windows Boost, Başlangıç, Temizleyici, Ping & BIOS Rehberi</li>
-            <li data-tr="✅ PresentMon ETW (1% / 0.1% Low), Mikro-HUD & PNG Kart" data-en="✅ PresentMon ETW, Micro-HUD & PNG Cards">✅ PresentMon ETW (1% / 0.1% Low), Mikro-HUD & PNG Kart</li>
-            <li data-tr="✅ Otonom AI (Kendi ücretsiz Gemini/DeepSeek/Qwen/Ollama'nla)" data-en="✅ Autonomous AI (BYOK free Gemini/DeepSeek/Qwen/Ollama)">✅ Otonom AI (Kendi ücretsiz Gemini/DeepSeek/Qwen/Ollama'nla)</li>
+            <li data-tr="✅ 9 Mağaza Oyun Tarayıcı + 4D Pareto + SHA-256 Orijinale Dön" data-en="✅ 9-Store Scanner + 4D Pareto + SHA-256 Original Undo">✅ 9 Mağaza Oyun Tarayıcı + 4D Pareto + SHA-256 Orijinale Dön</li>
+            <li data-tr="✅ 5sn Silikon Benchmark + Kendi Kendini Eğiten ML Motoru" data-en="✅ 5s Silicon Bench + Self-Learning Local ML">✅ 5sn Silikon Benchmark + Kendi Kendini Eğiten ML Motoru</li>
+            <li data-tr="✅ Windows Boost ('Ne Değişir?'), Başlangıç, Temizleyici, Ping & BIOS" data-en="✅ Transparent Windows Boost, Startup, Cleaner, Ping & BIOS">✅ Windows Boost ('Ne Değişir?'), Başlangıç, Temizleyici, Ping & BIOS</li>
+            <li data-tr="✅ Intel PresentMon ETW (1% / 0.1% Low), Mikro-HUD & PNG Kart" data-en="✅ Intel PresentMon ETW (1% / 0.1% Low), Micro-HUD & PNG Cards">✅ Intel PresentMon ETW (1% / 0.1% Low), Mikro-HUD & PNG Kart</li>
+            <li data-tr="✅ Otonom AI Mühendis (Ücretsiz Gemini / DeepSeek / Qwen / Ollama / 1.5B)" data-en="✅ Autonomous AI Engineer (Free Gemini / DeepSeek / Qwen / Ollama / 1.5B)">✅ Otonom AI Mühendis (Ücretsiz Gemini / DeepSeek / Qwen / Ollama / 1.5B)</li>
           </ul>
         </div>
-        <a class="btn btn-primary" href="https://github.com/MeTheHan/FrameForge/releases/latest" target="_blank" rel="noopener"
-           data-tr="Hemen Ücretsiz İndir" data-en="Download Free Now">Hemen Ücretsiz İndir</a>
-      </div>
-
-      <div class="price-card">
-        <div>
-          <span class="card-badge" style="color:var(--amber);background:rgba(251,191,36,0.12);" data-tr="YAKINDA · OPSİYONEL BULUT" data-en="COMING SOON · OPTIONAL CLOUD">YAKINDA · OPSİYONEL BULUT</span>
-          <h3>FrameForge Cloud</h3>
-          <div class="price-val mono" style="color:var(--muted);" data-tr="İsteğe Bağlı" data-en="Optional">İsteğe Bağlı</div>
-          <ul class="price-list">
-            <li data-tr="✨ API anahtarı almadan dahili DeepSeek-R1 / Qwen 3 / Gemini kotası" data-en="✨ Built-in zero-key DeepSeek-R1 / Qwen 3 / Gemini cloud quota">✨ API anahtarı almadan dahili DeepSeek-R1 / Qwen 3 / Gemini kotası</li>
-            <li data-tr="✨ Çoklu PC arasında yedek & ML profil senkronizasyonu" data-en="✨ Multi-PC backup & ML weight cloud sync">✨ Çoklu PC arasında yedek & ML profil senkronizasyonu</li>
-            <li data-tr="✨ Açık kaynak geliştirmeyi destekleme rozeti" data-en="✨ Directly supports open-source development">✨ Açık kaynak geliştirmeyi destekleme rozeti</li>
-          </ul>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <a class="btn btn-primary" style="flex:1;" href="https://github.com/MeTheHan/FrameForge/releases/latest" target="_blank" rel="noopener"
+             data-tr="Windows İçin Ücretsiz İndir" data-en="Download Free for Windows">Windows İçin Ücretsiz İndir</a>
+          <a class="btn btn-secondary" href="https://github.com/MeTheHan/FrameForge" target="_blank" rel="noopener"
+             data-tr="GitHub'da Yıldızla ⭐" data-en="Star on GitHub ⭐">GitHub'da Yıldızla ⭐</a>
         </div>
-        <a class="btn btn-secondary" href="https://github.com/MeTheHan/FrameForge" target="_blank" rel="noopener"
-           data-tr="GitHub'da Takip Et ⭐" data-en="Star on GitHub ⭐">GitHub'da Takip Et ⭐</a>
       </div>
     </div>
   </div>
