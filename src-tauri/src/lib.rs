@@ -1,5 +1,6 @@
 pub mod ai_advisor;
 pub mod auditor;
+pub mod bios_guide;
 pub mod config_engine;
 pub mod games;
 pub mod gpu_pdh;
@@ -7,14 +8,17 @@ pub mod hardware;
 pub mod ludusavi;
 pub mod ml_learner;
 pub mod models;
+pub mod net_diag;
 pub mod pareto;
 pub mod presentmon;
 pub mod shader_cache;
 pub mod share_code;
 pub mod silicon_bench;
+pub mod startup_cleaner;
 pub mod telemetry;
 pub mod ue_tuner;
 pub mod updater;
+pub mod win_boost;
 
 use models::*;
 use std::fs;
@@ -906,6 +910,60 @@ fn show_main_window(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
+fn get_bios_guide(state: State<'_, AppState>) -> BiosGuideReport {
+    let (cpu_name, ram_mhz) = state
+        .hardware_cache
+        .lock()
+        .ok()
+        .and_then(|g| g.clone())
+        .map(|hw| (hw.cpu.name, hw.ram.speed_mhz))
+        .unwrap_or_else(|| (String::new(), None));
+    bios_guide::collect_bios_guide(&cpu_name, ram_mhz)
+}
+
+#[tauri::command]
+async fn run_network_diagnostics() -> Result<NetworkDiagReport, String> {
+    tokio::task::spawn_blocking(net_diag::run_network_diagnostics)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_win_boost_overview() -> WinBoostOverview {
+    win_boost::inspect_win_boost()
+}
+
+#[tauri::command]
+fn toggle_win_boost_tweak(tweak_id: String, enable: bool) -> Result<WinBoostOverview, String> {
+    win_boost::toggle_win_boost_tweak(&tweak_id, enable)
+}
+
+#[tauri::command]
+fn apply_all_safe_boosts() -> WinBoostOverview {
+    win_boost::apply_all_safe_boosts()
+}
+
+#[tauri::command]
+fn list_startup_apps() -> Vec<StartupAppEntry> {
+    startup_cleaner::list_startup_apps()
+}
+
+#[tauri::command]
+fn set_startup_app_enabled(name: String, enable: bool) -> Result<Vec<StartupAppEntry>, String> {
+    startup_cleaner::set_startup_app_enabled(&name, enable)
+}
+
+#[tauri::command]
+fn scan_temp_cleanup() -> Vec<TempCleanupTarget> {
+    startup_cleaner::scan_temp_cleanup_targets()
+}
+
+#[tauri::command]
+fn purge_temp_cleanup(target_id: String) -> ShaderCachePurgeResult {
+    startup_cleaner::purge_temp_target(&target_id)
+}
+
+#[tauri::command]
 fn scan_shader_caches() -> Vec<ShaderCacheEntry> {
     shader_cache::scan_shader_caches()
 }
@@ -973,7 +1031,7 @@ pub fn run() {
 
             let mut tray_builder = TrayIconBuilder::new()
                 .menu(&menu)
-                .tooltip("FrameForge v10.0 — Self-Learning AI Game Optimizer")
+                .tooltip("FrameForge v11.0 — AI PC Game Optimizer (100% Free & Safe)")
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "show" => {
                         if let Some(w) = app.get_webview_window("main") {
@@ -1103,6 +1161,15 @@ pub fn run() {
             is_micro_hud_open,
             toggle_micro_hud,
             close_micro_hud,
+            get_bios_guide,
+            run_network_diagnostics,
+            get_win_boost_overview,
+            toggle_win_boost_tweak,
+            apply_all_safe_boosts,
+            list_startup_apps,
+            set_startup_app_enabled,
+            scan_temp_cleanup,
+            purge_temp_cleanup,
             scan_shader_caches,
             purge_shader_cache,
             export_share_code,

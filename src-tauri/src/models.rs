@@ -525,6 +525,109 @@ pub struct MlPersonalModel {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BiosMenuStep {
+    pub title: String,
+    pub menu_path: String,
+    pub target_value: String,
+    pub benefit: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BiosGuideReport {
+    pub board_vendor: String,
+    pub board_model: String,
+    pub bios_vendor: String,
+    pub bios_version: String,
+    pub bios_release_date: String,
+    pub bios_age_months: Option<i64>,
+    pub bios_age_warning: Option<String>,
+    pub enter_bios_key: String,
+    pub brand_family: String,
+    pub steps: Vec<BiosMenuStep>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PingTargetResult {
+    pub id: String,
+    pub label: String,
+    pub host: String,
+    pub avg_ms: Option<f32>,
+    pub min_ms: Option<f32>,
+    pub max_ms: Option<f32>,
+    pub jitter_ms: Option<f32>,
+    pub packet_loss_pct: f32,
+    pub status: String, // "excellent" | "good" | "warn" | "bad"
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkDiagReport {
+    pub connection_type: String, // "Ethernet" | "Wi-Fi" | "Unknown"
+    pub adapter_name: String,
+    pub gateway_ip: Option<String>,
+    pub diagnosis_title: String,
+    pub diagnosis_detail: String,
+    pub recommendation: String,
+    pub verdict: String, // "excellent" | "wifi_issue" | "isp_issue" | "offline"
+    pub targets: Vec<PingTargetResult>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WinBoostTweak {
+    pub id: String,
+    pub title: String,
+    pub category: String,
+    pub summary: String,
+    pub what_changes: String,
+    pub current_value: String,
+    pub optimal_value: String,
+    pub is_applied: bool,
+    pub safety_badge: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoostTimelineEntry {
+    pub id: String,
+    pub tweak_id: String,
+    pub title: String,
+    pub previous_value: String,
+    pub new_value: String,
+    pub applied_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WinBoostOverview {
+    pub tweaks: Vec<WinBoostTweak>,
+    pub timeline: Vec<BoostTimelineEntry>,
+    pub security_guarantee: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StartupAppEntry {
+    pub name: String,
+    pub command: String,
+    pub enabled: bool,
+    pub impact_hint: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TempCleanupTarget {
+    pub id: String,
+    pub label: String,
+    pub path: String,
+    pub file_count: usize,
+    pub size_mb: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UpdateCheckResult {
     pub current_version: String,
     pub latest_version: Option<String>,

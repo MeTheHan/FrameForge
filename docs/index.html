@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FrameForge — Ücretsiz, Açık Kaynak & Anti-Cheat Güvenli AI PC Oyun Optimizer</title>
+  <meta name="description" content="Başkalarının parayla sattığı her şeyin kat kat iyisi, %100 ücretsiz ve açık kaynak. 4D Pareto, Kendi Kendini Eğiten ML, Otonom AI, 5sn Silikon Testi, Ping/BIOS & SHA-256 Geri Alma." />
+  <meta property="og:title" content="FrameForge — Closed-Loop AI PC Game Optimizer" />
+  <meta property="og:description" content="100% Free, Open-Source, Zero-Injection Windows Game Optimizer. 2.5 MB native Rust .exe." />
+  <meta property="og:image" content="./assets/hero-banner.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --surface: #13161e;
+      --card: #181c26;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --sky: #38bdf8;
+      --sky-dark: #0284c7;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(1200px 620px at 50% -120px, rgba(56, 189, 248, 0.13), transparent 60%), var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(12, 14, 19, 0.82);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: #172030; border: 1px solid rgba(56, 189, 248, 0.45);
+      display: grid; place-items: center; color: var(--sky); font-weight: 800; font-size: 15px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color 0.15s; }
+    .nav-links a:hover { color: #fff; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 11px; font-size: 13.5px; font-weight: 600;
+      text-decoration: none; cursor: pointer; border: 1px solid transparent; transition: all 0.16s ease;
+    }
+    .btn-primary {
+      background: var(--sky); color: #081018;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.22);
+    }
+    .btn-primary:hover { background: #7dd3fc; transform: translateY(-1px); }
+    .btn-secondary {
+      background: rgba(255,255,255,0.04); color: #e2e8f0; border-color: var(--border);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16); }
+    .btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 13px; }
+    .lang-btn {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 11px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .lang-btn:hover { color: #fff; border-color: rgba(255,255,255,0.2); }
+
+    /* Hero */
+    .hero { padding: 72px 0 48px; text-align: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.28);
+      color: #6ee7b7; margin-bottom: 22px;
+    }
+    .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); }
+    h1 {
+      font-size: clamp(34px, 5.2vw, 58px); font-weight: 800; letter-spacing: -0.035em;
+      line-height: 1.08; max-width: 860px; margin: 0 auto 18px;
+      background: linear-gradient(180deg, #ffffff 35%, #94a3b8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      font-size: clamp(15px, 1.8vw, 18px); color: var(--muted); max-width: 680px;
+      margin: 0 auto 30px;
+    }
+    .hero-ctas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-bottom: 18px; }
+    .hero-meta {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px;
+      font-size: 12.5px; color: var(--dim); margin-bottom: 42px;
+    }
+    .hero-frame {
+      border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.12);
+      background: #0d1017;
+    }
+    .hero-frame img { width: 100%; display: block; }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .sec-head { text-align: center; max-width: 680px; margin: 0 auto 44px; }
+    .sec-kicker { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--sky); margin-bottom: 10px; }
+    .sec-head h2 { font-size: clamp(26px, 3.4vw, 38px); font-weight: 700; letter-spacing: -0.025em; margin-bottom: 12px; }
+    .sec-head p { font-size: 15px; color: var(--muted); }
+
+    /* Feature Bento Grid */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(56, 189, 248, 0.3); transform: translateY(-2px); }
+    .card-badge {
+      display: inline-block; font-size: 11px; font-weight: 600; color: var(--sky);
+      background: rgba(56, 189, 248, 0.12); padding: 4px 10px; border-radius: 7px; margin-bottom: 14px;
+    }
+    .card h3 { font-size: 17px; font-weight: 600; margin-bottom: 8px; color: #fff; }
+    .card p { font-size: 13.5px; color: var(--muted); line-height: 1.65; }
+
+    /* Comparison Table */
+    .table-wrap {
+      overflow-x: auto; border-radius: 16px; border: 1px solid var(--border); background: var(--surface);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+    thead th { background: #10131a; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+    tbody tr:last-child td { border-bottom: none; }
+    .col-ff { background: rgba(56, 189, 248, 0.05); font-weight: 600; color: #fff; }
+    .ok { color: var(--emerald); font-weight: 600; }
+    .no { color: #f87171; }
+    .warn { color: var(--amber); }
+
+    /* Demo Box */
+    .demo-wrap {
+      border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
+      background: var(--surface); box-shadow: 0 24px 70px rgba(0,0,0,0.5);
+    }
+    .demo-wrap img { width: 100%; display: block; }
+
+    /* Security Banner */
+    .trust-box {
+      background: linear-gradient(135deg, rgba(16, 42, 34, 0.7), rgba(20, 26, 38, 0.85));
+      border: 1px solid rgba(52, 211, 153, 0.28); border-radius: 20px; padding: 36px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 24px;
+    }
+    .trust-item h4 { font-size: 15px; color: #a7f3d0; margin-bottom: 6px; }
+    .trust-item p { font-size: 13px; color: #cbd5e1; }
+
+    /* Pricing */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; max-width: 820px; margin: 0 auto; }
+    .price-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .price-card.featured {
+      border-color: var(--border-strong);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08), var(--card) 55%);
+    }
+    .price-val { font-size: 38px; font-weight: 800; letter-spacing: -0.03em; margin: 10px 0 4px; }
+    .price-list { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; color: #cbd5e1; margin-top: 14px; }
+
+    /* FAQ */
+    .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    details.faq {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px;
+    }
+    details.faq summary { font-weight: 600; font-size: 14.5px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.faq summary::after { content: "+"; color: var(--sky); font-size: 18px; font-weight: 400; }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 36px 0; text-align: center;
+      font-size: 13px; color: var(--dim);
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: #fff; }
+
+    @media (max-width: 760px) {
+      .nav-links { display: none; }
+      .hero { padding-top: 44px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="container nav-inner">
+    <a class="brand" href="#">
+      <span class="brand-icon">F</span>
+      <span>FrameForge</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features" data-tr="Özellikler" data-en="Features">Özellikler</a>
+      <a href="#demo" data-tr="Canlı Akış" data-en="See It Work">Canlı Akış</a>
+      <a href="#compare" data-tr="Kıyaslama" data-en="Compare">Kıyaslama</a>
+      <a href="#pricing" data-tr="Fiyat" data-en="Pricing">Fiyat</a>
+      <a href="#faq" data-tr="SSS" data-en="FAQ">SSS</a>
+    </div>
+    <div class="nav-actions">
+      <button class="lang-btn" id="langToggle" type="button">EN</button>
+      <a class="btn btn-primary" href="https://github.com/MeTheHan/FrameForge/releases/latest" target="_blank" rel="noopener"
+         data-tr="Ücretsiz İndir" data-en="Free Download">Ücretsiz İndir</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container">
+    <div class="pill">
+      <span class="pill-dot"></span>
+      <span data-tr="v11.0 Yayında · %100 Ücretsiz & Açık Kaynak · Sıfır Kernel Sürücü"
+            data-en="v11.0 Out Now · 100% Free & Open-Source · Zero Kernel Drivers">
+        v11.0 Yayında · %100 Ücretsiz & Açık Kaynak · Sıfır Kernel Sürücü
+      </span>
+    </div>
+
+    <h1 data-tr="Parayla Satılan Her Optimizer'dan Kat Kat İyisi. Tamamen Ücretsiz."
+        data-en="Better Than Every Paid PC Optimizer. 100% Free & Open-Source.">
+      Parayla Satılan Her Optimizer'dan Kat Kat İyisi. Tamamen Ücretsiz.
+    </h1>
+
+    <p class="hero-sub"
+       data-tr="4D Pareto oyun config optimizasyonu, 5 saniyelik gerçek silikon testi, kendi kendini eğiten yerel ML motoru, otonom AI mühendis, Ping/BIOS analizi ve Intel PresentMon Önce/Sonra kanıtı — hepsi 2.5 MB'lık yerel Rust uygulamasında."
+       data-en="4D Pareto game config tuning, 5-second silicon calibration, self-learning local ML, autonomous ReAct AI, Ping/BIOS diagnostics, and Intel PresentMon Before/After proof — all in a 2.5 MB native Rust app.">
+      4D Pareto oyun config optimizasyonu, 5 saniyelik gerçek silikon testi, kendi kendini eğiten yerel ML motoru, otonom AI mühendis, Ping/BIOS analizi ve Intel PresentMon Önce/Sonra kanıtı — hepsi 2.5 MB'lık yerel Rust uygulamasında.
+    </p>
+
+    <div class="hero-ctas">
+      <a class="btn btn-primary btn-lg" href="https://github.com/MeTheHan/FrameForge/releases/latest" target="_blank" rel="noopener"
+         data-tr="Windows İçin İndir (v11.0 · 2.5 MB)" data-en="Download for Windows (v11.0 · 2.5 MB)">
+        Windows İçin İndir (v11.0 · 2.5 MB)
+      </a>
+      <a class="btn btn-secondary btn-lg" href="https://github.com/MeTheHan/FrameForge" target="_blank" rel="noopener"
+         data-tr="GitHub Kaynak Kodunu İncele" data-en="View Open-Source Code on GitHub">
+        GitHub Kaynak Kodunu İncele
+      </a>
+    </div>
+
+    <div class="hero-meta mono">
+      <span>Windows 10 / 11 (x64)</span>
+      <span>·</span>
+      <span>NVIDIA · AMD · Intel</span>
+      <span>·</span>
+      <span>Vanguard / EAC / BattlEye Safe</span>
+      <span>·</span>
+      <span>MIT License</span>
+    </div>
+
+    <div class="hero-frame">
+      <img src="./assets/hero-banner.jpg" alt="FrameForge Desktop Showcase" />
+    </div>
+  </div>
+</header>
+
+<section id="demo">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker" data-tr="Gerçek Kapalı-Döngü Akış" data-en="True Closed-Loop Workflow">Gerçek Kapalı-Döngü Akış</div>
+      <h2 data-tr="Tahmin Etmez. Ölçer, Uygular, Kanıtlar." data-en="Zero Guesswork. Measure, Optimize, Prove.">Tahmin Etmez. Ölçer, Uygular, Kanıtlar.</h2>
+      <p data-tr="Kurulu oyunları 9 mağazadan doğrular, gerçek donanımına göre ayarları uygular, SHA-256 orijinal yedeğini korur ve Intel PresentMon ile Önce/Sonra FPS kazancını kanıtlar."
+         data-en="Verifies installed games across 9 stores, tunes real config files with SHA-256 original backup, and proves your exact FPS & 1% Low gain with Intel PresentMon ETW.">
+        Kurulu oyunları 9 mağazadan doğrular, gerçek donanımına göre ayarları uygular, SHA-256 orijinal yedeğini korur ve Intel PresentMon ile Önce/Sonra FPS kazancını kanıtlar.
+      </p>
+    </div>
+    <div class="demo-wrap">
+      <img src="./assets/demo.gif" alt="FrameForge Workflow Animation" loading="lazy" />
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker" data-tr="Mühendislik Özellikleri" data-en="Engineering Suite">Mühendislik Özellikleri</div>
+      <h2 data-tr="Tek Bir 2.5 MB Uygulamada 6 Uzman Motor" data-en="Six Native Engines in One 2.5 MB App">Tek Bir 2.5 MB Uygulamada 6 Uzman Motor</h2>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <span class="card-badge">4D PARETO + SHA-256</span>
+        <h3 data-tr="Gerçek Oyun Config Optimizasyonu" data-en="Real Game Config Optimization">Gerçek Oyun Config Optimizasyonu</h3>
+        <p data-tr="Sadece metin tavsiyesi vermez — 9 mağazadaki oyunlarının gerçek .ini/.json/.xml/.cfg dosyalarını okur, dokuları VRAM yetiyorsa koruyup ağır efektleri kısar. Tek tıkla 'Optimize Edilmemiş Hâline Dön' her zaman hazırdır."
+           data-en="Actually reads and safely edits .ini/.json/.xml/.cfg files across 9 stores. Preserves crisp textures while cutting volumetric fog & blur, with permanent 1-click Restore Unoptimized Original.">
+          Sadece metin tavsiyesi vermez — 9 mağazadaki oyunlarının gerçek .ini/.json/.xml/.cfg dosyalarını okur, dokuları VRAM yetiyorsa koruyup ağır efektleri kısar. Tek tıkla 'Optimize Edilmemiş Hâline Dön' her zaman hazırdır.
+        </p>
+      </div>
+
+      <div class="card">
+        <span class="card-badge">SILICON BENCH + ML</span>
+        <h3 data-tr="5sn Silikon Testi & Kendi Kendini Eğiten ML" data-en="5s Silicon Bench & Self-Learning ML">5sn Silikon Testi & Kendi Kendini Eğiten ML</h3>
+        <p data-tr="WebGL2 Raymarching + Native Rust IPC ile 45W laptop ve 115W masaüstü farkını gerçek hızıyla ölçer. Her oyun oturumundan sonra yerel ML motoru GPU/CPU/VRAM ağırlıklarını sadece senin PC'ne göre günceller."
+           data-en="Measures true GPU shader & CPU IPC speed in 5 seconds (catching 45W vs 115W power limits). Online gradient ML adapts Pareto weights specifically to your machine after every session.">
+          WebGL2 Raymarching + Native Rust IPC ile 45W laptop ve 115W masaüstü farkını gerçek hızıyla ölçer. Her oyun oturumundan sonra yerel ML motoru GPU/CPU/VRAM ağırlıklarını sadece senin PC'ne göre günceller.
+        </p>
+      </div>
+
+      <div class="card">
+        <span class="card-badge">AUTONOMOUS AI v10</span>
+        <h3 data-tr="Otonom ReAct AI Mühendis" data-en="Autonomous Multi-Step AI Engineer">Otonom ReAct AI Mühendis</h3>
+        <p data-tr="6 canlı araçla sensörlerini, çalışan işlemleri, shader cache'i ve ham oyun config dosyalarını okuyup cerrahi ayar yamaları üretir. Ücretsiz Gemini, DeepSeek-R1, Qwen 3, Ollama destekler ve 1.5B eğitim seti damıtır."
+           data-en="Runs 6 live inspection tools on your PC, remembers preferences, and generates 1-click surgical config patches. Supports free Gemini 2.5, DeepSeek-R1, Qwen 3, Ollama & 1.5B LoRA distillation.">
+          6 canlı araçla sensörlerini, çalışan işlemleri, shader cache'i ve ham oyun config dosyalarını okuyup cerrahi ayar yamaları üretir. Ücretsiz Gemini, DeepSeek-R1, Qwen 3, Ollama destekler ve 1.5B eğitim seti damıtır.
+        </p>
+      </div>
+
+      <div class="card">
+        <span class="card-badge">PRESENTMON ETW</span>
+        <h3 data-tr="Canlı AI Koçu & Önce/Sonra Karnesi" data-en="Live AI Coach & Before/After Proof">Canlı AI Koçu & Önce/Sonra Karnesi</h3>
+        <p data-tr="Ortalama FPS, %1 Low, %0.1 Low, Stutter % ve S/A/B/C/D akıcılık notunu sıfır enjeksiyonla ölçer. Takılma veya ısınma anında nedenini söyleyip tek tıkla çözüm sunar; 15sn Önce/Sonra testiyle farkı kanıtlar."
+           data-en="Measures Avg FPS, 1% Low, 0.1% Low, Stutter % & S/A/B/C/D pacing with zero DLL injection. Explains bottlenecks in real time and generates shareable 1200×630 PNG Before/After cards.">
+          Ortalama FPS, %1 Low, %0.1 Low, Stutter % ve S/A/B/C/D akıcılık notunu sıfır enjeksiyonla ölçer. Takılma veya ısınma anında nedenini söyleyip tek tıkla çözüm sunar; 15sn Önce/Sonra testiyle farkı kanıtlar.
+        </p>
+      </div>
+
+      <div class="card">
+        <span class="card-badge">TRANSPARENT BOOST</span>
+        <h3 data-tr="'Ne Değişir?' Önizlemeli Windows Boost" data-en="Transparent Windows Boost & Startup">“Ne Değişir?” Önizlemeli Windows Boost</h3>
+        <p data-tr="Oyun Modu, Game DVR kapatma, 1:1 Ham Fare (Pointer Precision), DirectX Flip ve Başlangıç Yöneticisi — uygulamadan önce tam registry anahtarını gösterir ve zaman çizelgesinden tek tek geri alınır."
+           data-en="Game Mode, Game DVR off, 1:1 Raw Mouse, DirectX Flip & Startup Manager — inspect exact registry keys before applying and undo any tweak individually on the timeline.">
+          Oyun Modu, Game DVR kapatma, 1:1 Ham Fare (Pointer Precision), DirectX Flip ve Başlangıç Yöneticisi — uygulamadan önce tam registry anahtarını gösterir ve zaman çizelgesinden tek tek geri alınır.
+        </p>
+      </div>
+
+      <div class="card">
+        <span class="card-badge">NET & BIOS LAB</span>
+        <h3 data-tr="Ping/Jitter (Wi-Fi vs ISS) & BIOS Rehberi" data-en="Ping/Jitter Lab & Motherboard BIOS Guide">Ping/Jitter (Wi-Fi vs ISS) & BIOS Rehberi</h3>
+        <p data-tr="Modemini, ISS'ini ve Avrupa oyun sunucularını ölçerek lag'ın Wi-Fi'dan mı hattan mı geldiğini bulur. Gerçek anakart markanı ve BIOS yaşını okuyup ASUS/MSI/Gigabyte/Laptop için XMP/ReBAR adımlarını gösterir."
+           data-en="Pinpoints whether lag comes from home Wi-Fi or your ISP line. Reads your exact motherboard & BIOS age (flagging Intel 13/14th Gen & AM5 updates) with brand-specific XMP/EXPO & ReBAR menu paths.">
+          Modemini, ISS'ini ve Avrupa oyun sunucularını ölçerek lag'ın Wi-Fi'dan mı hattan mı geldiğini bulur. Gerçek anakart markanı ve BIOS yaşını okuyup ASUS/MSI/Gigabyte/Laptop için XMP/ReBAR adımlarını gösterir.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker" data-tr="Şeffaf Kıyaslama" data-en="Honest Comparison">Şeffaf Kıyaslama</div>
+      <h2 data-tr="Neden Paralı Optimizer'lara Gerek Yok?" data-en="Why Pay When Open Engineering Wins?">Neden Paralı Optimizer'lara Gerek Yok?</h2>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-tr="Özellik" data-en="Capability">Özellik</th>
+            <th class="col-ff">FrameForge v11.0</th>
+            <th data-tr="Paralı Optimizer'lar (225 TL+)" data-en="Paid Optimizers ($10–$30)">Paralı Optimizer'lar (225 TL+)</th>
+            <th>NVIDIA App / GFE</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-tr="Fiyat & Cihaz Limiti" data-en="Price & PC Limit">Fiyat & Cihaz Limiti</td>
+            <td class="col-ff ok" data-tr="0 TL · Sınırsız PC · Açık Kaynak" data-en="$0 · Unlimited PCs · Open Source">0 TL · Sınırsız PC · Açık Kaynak</td>
+            <td class="no" data-tr="225 TL · 1 PC Kilitli · İadesiz" data-en="Paid · 1-PC Hardware Lock">225 TL · 1 PC Kilitli · İadesiz</td>
+            <td>Ücretsiz (Sadece NVIDIA)</td>
+          </tr>
+          <tr>
+            <td data-tr="Gerçek Oyun Config Düzenleme + SHA-256 Geri Alma" data-en="Real Game Config Editing + SHA-256 Undo">Gerçek Oyun Config Düzenleme + SHA-256 Geri Alma</td>
+            <td class="col-ff ok">✅ 9 Mağaza + UE5 Engine.ini</td>
+            <td class="no" data-tr="❌ Sadece tavsiye metni" data-en="❌ Text advice only">❌ Sadece tavsiye metni</td>
+            <td class="warn">⚠️ Sabit tablo</td>
+          </tr>
+          <tr>
+            <td data-tr="Anti-Cheat Güvenliği (Kernel Sürücüsüz)" data-en="Anti-Cheat Safety (Zero Kernel Drivers)">Anti-Cheat Güvenliği (Kernel Sürücüsüz)</td>
+            <td class="col-ff ok" data-tr="✅ 0 Kernel Sürücü · 0 Enjeksiyon" data-en="✅ 0 Kernel Drivers · 0 Injection">✅ 0 Kernel Sürücü · 0 Enjeksiyon</td>
+            <td class="warn" data-tr="⚠️ PawnIO / WinRing0 uyarısı verebilir" data-en="⚠️ Often uses PawnIO / WinRing0">⚠️ PawnIO / WinRing0 uyarısı verebilir</td>
+            <td class="ok">✅ Resmi</td>
+          </tr>
+          <tr>
+            <td data-tr="5sn Silikon Testi & Kendi Kendini Eğiten ML" data-en="5s Silicon Bench & Self-Learning ML">5sn Silikon Testi & Kendi Kendini Eğiten ML</td>
+            <td class="col-ff ok">✅ WebGL2 + Rust IPC + Online ML</td>
+            <td class="no">❌ Yok</td>
+            <td class="no">❌ Yok</td>
+          </tr>
+          <tr>
+            <td data-tr="Otonom AI Mühendis (Gemini / DeepSeek / Qwen / Lokal)" data-en="Autonomous AI Engineer">Otonom AI Mühendis (Gemini / DeepSeek / Qwen / Lokal)</td>
+            <td class="col-ff ok">✅ Multi-Step ReAct + Özel Yama</td>
+            <td class="no">❌ Yok</td>
+            <td class="no">❌ Yok</td>
+          </tr>
+          <tr>
+            <td data-tr="Windows Boost, Ping/Jitter, BIOS Rehberi, Başlangıç" data-en="Windows Boost, Ping/Jitter, BIOS & Startup">Windows Boost, Ping/Jitter, BIOS Rehberi, Başlangıç</td>
+            <td class="col-ff ok" data-tr="✅ Tamamı Ücretsiz & Şeffaf" data-en="✅ All Free & Transparent">✅ Tamamı Ücretsiz & Şeffaf</td>
+            <td class="warn" data-tr="🔒 Ödeme Duvarı Arkasında" data-en="🔒 Behind Paywall">🔒 Ödeme Duvarı Arkasında</td>
+            <td class="no">❌ Yok</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <div class="trust-box">
+      <div class="trust-item">
+        <h4 data-tr="🛡️ Windows Güvenliğine Dokunmaz" data-en="🛡️ Never Weakens Windows Security">🛡️ Windows Güvenliğine Dokunmaz</h4>
+        <p data-tr="Windows Defender, Bellek Bütünlüğü (HVCI) veya Spectre korumalarını ASLA kapatmaz."
+           data-en="Explicitly refuses to disable Windows Defender, Memory Integrity (HVCI), or Spectre mitigations.">
+          Windows Defender, Bellek Bütünlüğü (HVCI) veya Spectre korumalarını ASLA kapatmaz.
+        </p>
+      </div>
+      <div class="trust-item">
+        <h4 data-tr="🎮 %100 Anti-Cheat Uyumlu" data-en="🎮 100% Anti-Cheat Safe">🎮 %100 Anti-Cheat Uyumlu</h4>
+        <p data-tr="DLL enjeksiyonu yok, WinRing0/PawnIO sürücüsü yok; oyun çalışırken tek bayt bile yazmaz."
+           data-en="Zero DLL injection, zero WinRing0/PawnIO drivers, and write-locked while any game is running.">
+          DLL enjeksiyonu yok, WinRing0/PawnIO sürücüsü yok; oyun çalışırken tek bayt bile yazmaz.
+        </p>
+      </div>
+      <div class="trust-item">
+        <h4 data-tr="⏪ Tek Tıkla İlk Orijinale Dönüş" data-en="⏪ 1-Click Untouched Original Undo">⏪ Tek Tıkla İlk Orijinale Dönüş</h4>
+        <p data-tr="Her oyun dosyası SHA-256 doğrulamalı kasada saklanır; her Windows ayarı zaman çizelgesinden tek tek geri alınır."
+           data-en="Every untouched game config is archived with SHA-256; every Windows tweak logs its original value for 1-click undo.">
+          Her oyun dosyası SHA-256 doğrulamalı kasada saklanır; her Windows ayarı zaman çizelgesinden tek tek geri alınır.
+        </p>
+      </div>
+      <div class="trust-item">
+        <h4 data-tr="🔍 Açık Kaynak Şeffaflığı" data-en="🔍 100% Auditable Open Source">🔍 Açık Kaynak Şeffaflığı</h4>
+        <p data-tr="Tüm Rust ve React kaynak kodu GitHub'da herkese açık — gizli telemetri veya kapalı .bat script yok."
+           data-en="Every line of Rust and TypeScript is public on GitHub — zero hidden telemetry or shady batch scripts.">
+          Tüm Rust ve React kaynak kodu GitHub'da herkese açık — gizli telemetri veya kapalı .bat script yok.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker" data-tr="Şeffaf Fiyatlandırma" data-en="Transparent Pricing">Şeffaf Fiyatlandırma</div>
+      <h2 data-tr="Tüm Yerel Güç Her Zaman Ücretsiz." data-en="Full Local Power. Free Forever.">Tüm Yerel Güç Her Zaman Ücretsiz.</h2>
+    </div>
+
+    <div class="pricing-grid">
+      <div class="price-card featured">
+        <div>
+          <span class="card-badge" data-tr="ÖNERİLEN · AÇIK KAYNAK" data-en="RECOMMENDED · OPEN SOURCE">ÖNERİLEN · AÇIK KAYNAK</span>
+          <h3>FrameForge Core</h3>
+          <div class="price-val mono">0 TL <span style="font-size:14px;color:var(--muted);font-weight:500;" data-tr="/ süresiz" data-en="/ forever">/ süresiz</span></div>
+          <ul class="price-list">
+            <li data-tr="✅ 9 Mağaza Oyun Tarayıcı + 4D Pareto + SHA-256 Geri Alma" data-en="✅ 9-Store Scanner + 4D Pareto + SHA-256 Undo">✅ 9 Mağaza Oyun Tarayıcı + 4D Pareto + SHA-256 Geri Alma</li>
+            <li data-tr="✅ 5sn Silikon Benchmark + Kendi Kendini Eğiten ML" data-en="✅ 5s Silicon Bench + Self-Learning ML">✅ 5sn Silikon Benchmark + Kendi Kendini Eğiten ML</li>
+            <li data-tr="✅ Windows Boost, Başlangıç, Temizleyici, Ping & BIOS Rehberi" data-en="✅ Windows Boost, Startup, Cleaner, Ping & BIOS">✅ Windows Boost, Başlangıç, Temizleyici, Ping & BIOS Rehberi</li>
+            <li data-tr="✅ PresentMon ETW (1% / 0.1% Low), Mikro-HUD & PNG Kart" data-en="✅ PresentMon ETW, Micro-HUD & PNG Cards">✅ PresentMon ETW (1% / 0.1% Low), Mikro-HUD & PNG Kart</li>
+            <li data-tr="✅ Otonom AI (Kendi ücretsiz Gemini/DeepSeek/Qwen/Ollama'nla)" data-en="✅ Autonomous AI (BYOK free Gemini/DeepSeek/Qwen/Ollama)">✅ Otonom AI (Kendi ücretsiz Gemini/DeepSeek/Qwen/Ollama'nla)</li>
+          </ul>
+        </div>
+        <a class="btn btn-primary" href="https://github.com/MeTheHan/FrameForge/releases/latest" target="_blank" rel="noopener"
+           data-tr="Hemen Ücretsiz İndir" data-en="Download Free Now">Hemen Ücretsiz İndir</a>
+      </div>
+
+      <div class="price-card">
+        <div>
+          <span class="card-badge" style="color:var(--amber);background:rgba(251,191,36,0.12);" data-tr="YAKINDA · OPSİYONEL BULUT" data-en="COMING SOON · OPTIONAL CLOUD">YAKINDA · OPSİYONEL BULUT</span>
+          <h3>FrameForge Cloud</h3>
+          <div class="price-val mono" style="color:var(--muted);" data-tr="İsteğe Bağlı" data-en="Optional">İsteğe Bağlı</div>
+          <ul class="price-list">
+            <li data-tr="✨ API anahtarı almadan dahili DeepSeek-R1 / Qwen 3 / Gemini kotası" data-en="✨ Built-in zero-key DeepSeek-R1 / Qwen 3 / Gemini cloud quota">✨ API anahtarı almadan dahili DeepSeek-R1 / Qwen 3 / Gemini kotası</li>
+            <li data-tr="✨ Çoklu PC arasında yedek & ML profil senkronizasyonu" data-en="✨ Multi-PC backup & ML weight cloud sync">✨ Çoklu PC arasında yedek & ML profil senkronizasyonu</li>
+            <li data-tr="✨ Açık kaynak geliştirmeyi destekleme rozeti" data-en="✨ Directly supports open-source development">✨ Açık kaynak geliştirmeyi destekleme rozeti</li>
+          </ul>
+        </div>
+        <a class="btn btn-secondary" href="https://github.com/MeTheHan/FrameForge" target="_blank" rel="noopener"
+           data-tr="GitHub'da Takip Et ⭐" data-en="Star on GitHub ⭐">GitHub'da Takip Et ⭐</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="container">
+    <div class="sec-head">
+      <div class="sec-kicker">SSS / FAQ</div>
+      <h2 data-tr="Sık Sorulan Sorular" data-en="Frequently Asked Questions">Sık Sorulan Sorular</h2>
+    </div>
+
+    <div class="faq-list">
+      <details class="faq" open>
+        <summary data-tr="VALORANT, CS2 veya Faceit'te ban riski var mı?" data-en="Is there any anti-cheat ban risk in VALORANT, CS2, or Apex?">VALORANT, CS2 veya Faceit'te ban riski var mı?</summary>
+        <p data-tr="Hayır. FrameForge kesinlikle DLL enjeksiyonu yapmaz, oyun belleğine dokunmaz, WinRing0 veya PawnIO gibi kernel sürücüsü kurmaz ve oyun çalışırken hiçbir config dosyasını düzenlemez."
+           data-en="No. FrameForge never injects DLLs, never hooks game memory, never installs kernel drivers (zero WinRing0/PawnIO), and blocks config writes while any game is running.">
+          Hayır. FrameForge kesinlikle DLL enjeksiyonu yapmaz, oyun belleğine dokunmaz, WinRing0 veya PawnIO gibi kernel sürücüsü kurmaz ve oyun çalışırken hiçbir config dosyasını düzenlemez.
+        </p>
+      </details>
+
+      <details class="faq">
+        <summary data-tr="Yaptığım değişiklikleri beğenmezsem nasıl geri alırım?" data-en="How do I undo changes if I don't like them?">Yaptığım değişiklikleri beğenmezsem nasıl geri alırım?</summary>
+        <p data-tr="Her oyunun sayfasında kalıcı olarak duran 'Optimize Edilmemiş Hâline Dön' butonu, FrameForge'un ilk dokunuşundan önceki SHA-256 doğrulamalı orijinal dosyayı tek tıkla geri yükler. Windows Boost ayarlarının tamamı da zaman çizelgesinden tek tek geri alınır."
+           data-en="Every game page has a permanent 'Restore Unoptimized Original' button backed by SHA-256 snapshots. Every Windows Boost tweak also logs its original value on a 1-click undo timeline.">
+          Her oyunun sayfasında kalıcı olarak duran 'Optimize Edilmemiş Hâline Dön' butonu, FrameForge'un ilk dokunuşundan önceki SHA-256 doğrulamalı orijinal dosyayı tek tıkla geri yükler. Windows Boost ayarlarının tamamı da zaman çizelgesinden tek tek geri alınır.
+        </p>
+      </details>
+
+      <details class="faq">
+        <summary data-tr="AMD, Intel Arc veya Laptop'ta çalışıyor mu?" data-en="Does it work on AMD Radeon, Intel Arc, and laptops?">AMD, Intel Arc veya Laptop'ta çalışıyor mu?</summary>
+        <p data-tr="Evet. DXGI VRAM bütçesi ve Win32 PDH GPU kullanımı tüm markalarda çalışır. 5 saniyelik Silikon Benchmark, 45W ince laptop ile 115W masaüstü ekran kartı farkını otomatik yakalar."
+           data-en="Yes. Universal DXGI VRAM & Win32 PDH metrics work on NVIDIA, AMD, and Intel, and the 5-second Silicon Benchmark detects laptop vs desktop power limits automatically.">
+          Evet. DXGI VRAM bütçesi ve Win32 PDH GPU kullanımı tüm markalarda çalışır. 5 saniyelik Silikon Benchmark, 45W ince laptop ile 115W masaüstü ekran kartı farkını otomatik yakalar.
+        </p>
+      </details>
+
+      <details class="faq">
+        <summary data-tr="AI Mühendis için ücretli abonelik gerekiyor mu?" data-en="Does the AI Engineer require a paid subscription?">AI Mühendis için ücretli abonelik gerekiyor mu?</summary>
+        <p data-tr="Hayır. Yerel canlı ölçüm motoru ve Ollama/LM Studio tamamen ücretsiz & çevrimdışı çalışır. İstersen uygulama içindeki 30 saniyelik rehberle ücretsiz Google Gemini 2.5 Flash, OpenRouter DeepSeek-R1/Qwen 3 veya Groq bağlayabilirsin."
+           data-en="No. Local probing & Ollama/LM Studio are 100% free offline. You can also plug in free-tier Google Gemini 2.5 Flash, OpenRouter DeepSeek-R1/Qwen 3, or Groq using the built-in 30-second guide.">
+          Hayır. Yerel canlı ölçüm motoru ve Ollama/LM Studio tamamen ücretsiz & çevrimdışı çalışır. İstersen uygulama içindeki 30 saniyelik rehberle ücretsiz Google Gemini 2.5 Flash, OpenRouter DeepSeek-R1/Qwen 3 veya Groq bağlayabilirsin.
+        </p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>
+      <strong>FrameForge</strong> · MIT License · Built with Rust, Tauri v2 &amp; React 19 ·
+      <a href="https://github.com/MeTheHan/FrameForge" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://github.com/MeTheHan/FrameForge/releases/latest" target="_blank" rel="noopener">Releases</a> ·
+      <a href="https://github.com/MeTheHan/FrameForge/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+  let currentLang = 'tr';
+  const btn = document.getElementById('langToggle');
+  btn.addEventListener('click', () => {
+    currentLang = currentLang === 'tr' ? 'en' : 'tr';
+    btn.textContent = currentLang === 'tr' ? 'EN' : 'TR';
+    document.documentElement.lang = currentLang;
+    document.querySelectorAll('[data-tr][data-en]').forEach((el) => {
+      el.textContent = el.getAttribute('data-' + currentLang);
+    });
+  });
+</script>
+</body>
+</html>

@@ -293,7 +293,7 @@ export const VaultAndSettings: React.FC<VaultAndSettingsProps> = ({
               <Sparkles className="w-4 h-4 text-sky-400" />
               {t(lang, "githubUpdaterTitle")}
             </h2>
-            <span className="text-xs font-mono text-zinc-400">v10.1.0</span>
+            <span className="text-xs font-mono text-zinc-400">v11.0.0</span>
           </div>
           <div className="flex gap-2">
             <input

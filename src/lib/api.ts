@@ -8,6 +8,7 @@ import type {
   AppPreferences,
   ApplyResult,
   BackgroundHog,
+  BiosGuideReport,
   BottleneckAnalysis,
   ConfigDiffPreview,
   DetectedGame,
@@ -18,6 +19,7 @@ import type {
   LowLevelDiagnostics,
   LudusaviSyncStatus,
   MlPersonalModel,
+  NetworkDiagReport,
   OptimizationPlan,
   PresentMonStatus,
   SettingChange,
@@ -25,11 +27,14 @@ import type {
   ShaderCachePurgeResult,
   SiliconBenchmarkResult,
   SnapshotRecord,
+  StartupAppEntry,
   SystemAuditReport,
   TelemetrySession,
+  TempCleanupTarget,
   UeEngineTweak,
   UeTunerPlan,
   UpdateCheckResult,
+  WinBoostOverview,
 } from "../types";
 
 export const api = {
@@ -198,6 +203,18 @@ export const api = {
   isMicroHudOpen: () => invoke<boolean>("is_micro_hud_open"),
   toggleMicroHud: () => invoke<boolean>("toggle_micro_hud"),
   closeMicroHud: () => invoke<boolean>("close_micro_hud"),
+  getBiosGuide: () => invoke<BiosGuideReport>("get_bios_guide"),
+  runNetworkDiagnostics: () => invoke<NetworkDiagReport>("run_network_diagnostics"),
+  getWinBoostOverview: () => invoke<WinBoostOverview>("get_win_boost_overview"),
+  toggleWinBoostTweak: (tweakId: string, enable: boolean) =>
+    invoke<WinBoostOverview>("toggle_win_boost_tweak", { tweakId, enable }),
+  applyAllSafeBoosts: () => invoke<WinBoostOverview>("apply_all_safe_boosts"),
+  listStartupApps: () => invoke<StartupAppEntry[]>("list_startup_apps"),
+  setStartupAppEnabled: (name: string, enable: boolean) =>
+    invoke<StartupAppEntry[]>("set_startup_app_enabled", { name, enable }),
+  scanTempCleanup: () => invoke<TempCleanupTarget[]>("scan_temp_cleanup"),
+  purgeTempCleanup: (targetId: string) =>
+    invoke<ShaderCachePurgeResult>("purge_temp_cleanup", { targetId }),
   scanShaderCaches: () => invoke<ShaderCacheEntry[]>("scan_shader_caches"),
   purgeShaderCache: (targetId: string) =>
     invoke<ShaderCachePurgeResult>("purge_shader_cache", { targetId }),

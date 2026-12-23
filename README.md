@@ -6,7 +6,11 @@
 <br />
 
 <a href="https://github.com/MeTheHan/FrameForge/releases/latest">
-  <img src="https://img.shields.io/badge/Download_Windows_.exe-v10.1.0_(2.5_MB)-38bdf8?style=for-the-badge&logo=windows&logoColor=0b0e14" alt="Download FrameForge for Windows" />
+  <img src="https://img.shields.io/badge/Download_Windows_.exe-v11.0.0_(2.5_MB)-38bdf8?style=for-the-badge&logo=windows&logoColor=0b0e14" alt="Download FrameForge for Windows" />
+</a>
+&nbsp;
+<a href="https://methehan.github.io/FrameForge/">
+  <img src="https://img.shields.io/badge/Visit_Official_Website-methehan.github.io/FrameForge-34d399?style=for-the-badge&logo=googlechrome&logoColor=0b0e14" alt="FrameForge Official Website" />
 </a>
 
 <br />
@@ -230,7 +234,7 @@ npm run tauri build
 
 Release binaries are generated at:
 - Portable executable: `src-tauri/target/release/frameforge.exe`
-- Windows NSIS installer: `src-tauri/target/release/bundle/nsis/FrameForge_10.1.0_x64-setup.exe`
+- Windows NSIS installer: `src-tauri/target/release/bundle/nsis/FrameForge_11.0.0_x64-setup.exe`
 
 ---
 

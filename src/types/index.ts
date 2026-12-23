@@ -438,6 +438,91 @@ export interface MlPersonalModel {
   insightSummary: string;
 }
 
+export interface BiosMenuStep {
+  title: string;
+  menuPath: string;
+  targetValue: string;
+  benefit: string;
+}
+
+export interface BiosGuideReport {
+  boardVendor: string;
+  boardModel: string;
+  biosVendor: string;
+  biosVersion: string;
+  biosReleaseDate: string;
+  biosAgeMonths: number | null;
+  biosAgeWarning: string | null;
+  enterBiosKey: string;
+  brandFamily: string;
+  steps: BiosMenuStep[];
+}
+
+export interface PingTargetResult {
+  id: string;
+  label: string;
+  host: string;
+  avgMs: number | null;
+  minMs: number | null;
+  maxMs: number | null;
+  jitterMs: number | null;
+  packetLossPct: number;
+  status: "excellent" | "good" | "warn" | "bad" | string;
+}
+
+export interface NetworkDiagReport {
+  connectionType: string;
+  adapterName: string;
+  gatewayIp: string | null;
+  diagnosisTitle: string;
+  diagnosisDetail: string;
+  recommendation: string;
+  verdict: "excellent" | "wifi_issue" | "isp_issue" | "offline" | string;
+  targets: PingTargetResult[];
+}
+
+export interface WinBoostTweak {
+  id: string;
+  title: string;
+  category: string;
+  summary: string;
+  whatChanges: string;
+  currentValue: string;
+  optimalValue: string;
+  isApplied: boolean;
+  safetyBadge: string;
+}
+
+export interface BoostTimelineEntry {
+  id: string;
+  tweakId: string;
+  title: string;
+  previousValue: string;
+  newValue: string;
+  appliedAt: string;
+}
+
+export interface WinBoostOverview {
+  tweaks: WinBoostTweak[];
+  timeline: BoostTimelineEntry[];
+  securityGuarantee: string;
+}
+
+export interface StartupAppEntry {
+  name: string;
+  command: string;
+  enabled: boolean;
+  impactHint: string;
+}
+
+export interface TempCleanupTarget {
+  id: string;
+  label: string;
+  path: string;
+  fileCount: number;
+  sizeMb: number;
+}
+
 export interface UpdateCheckResult {
   currentVersion: string;
   latestVersion: string | null;

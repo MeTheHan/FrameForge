@@ -31,13 +31,14 @@ import type {
 } from "../types";
 import { api } from "../lib/api";
 import { runWebglGpuBenchmark } from "../lib/webglBench";
+import { WinBoostAndStartupPanel, NetworkAndBiosPanel } from "./BoostNetworkBiosPanels";
 import { t, type Lang } from "../lib/i18n";
 
 interface SystemHealthViewProps {
   hw: HardwareProfile | null;
   audit: SystemAuditReport | null;
   lang: Lang;
-  forcedSubTab?: "overview" | "silicon" | "shader" | "tools" | null;
+  forcedSubTab?: "overview" | "boost" | "netbios" | "silicon" | "shader" | "tools" | null;
   onClearForcedSubTab?: () => void;
   onRefreshAll: () => void;
   onNotify: (kind: "success" | "error" | "info", title: string, detail?: string) => void;
@@ -52,7 +53,9 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
   onRefreshAll,
   onNotify,
 }) => {
-  const [subTab, setSubTab] = useState<"overview" | "silicon" | "shader" | "tools">("overview");
+  const [subTab, setSubTab] = useState<
+    "overview" | "boost" | "netbios" | "silicon" | "shader" | "tools"
+  >("overview");
 
   useEffect(() => {
     if (forcedSubTab) {
@@ -237,6 +240,8 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
         <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#181b22] border border-white/[0.06]">
           {[
             { id: "overview", label: t(lang, "tabOverview") },
+            { id: "boost", label: lang === "en" ? "Windows Boost & Startup" : "Windows Boost & Başlangıç" },
+            { id: "netbios", label: lang === "en" ? "Ping / Net & BIOS" : "Ping / Ağ & BIOS" },
             { id: "silicon", label: t(lang, "tabSilicon") },
             { id: "shader", label: t(lang, "tabShader") },
             { id: "tools", label: t(lang, "tabTools") },
@@ -244,7 +249,9 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             <button
               key={tab.id}
               onClick={() =>
-                setSubTab(tab.id as "overview" | "silicon" | "shader" | "tools")
+                setSubTab(
+                  tab.id as "overview" | "boost" | "netbios" | "silicon" | "shader" | "tools"
+                )
               }
               className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                 subTab === tab.id
@@ -423,6 +430,16 @@ export const SystemHealthView: React.FC<SystemHealthViewProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* SUBTAB: WINDOWS BOOST & STARTUP */}
+      {subTab === "boost" && (
+        <WinBoostAndStartupPanel lang={lang} onNotify={onNotify} />
+      )}
+
+      {/* SUBTAB: NETWORK PING & BIOS GUIDE */}
+      {subTab === "netbios" && (
+        <NetworkAndBiosPanel lang={lang} onNotify={onNotify} />
       )}
 
       {/* SUBTAB 2: v7.0 SILICON BENCHMARK & LOW-LEVEL ZERO-DRIVER DIAGNOSTICS */}
