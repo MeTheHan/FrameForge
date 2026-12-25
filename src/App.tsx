@@ -10,6 +10,7 @@ import { AiCopilotView } from "./components/AiCopilotView";
 import { TelemetryLab } from "./components/TelemetryLab";
 import { SystemHealthView } from "./components/SystemHealthView";
 import { VaultAndSettings } from "./components/VaultAndSettings";
+import { QuickStartWizard } from "./components/QuickStartWizard";
 import { ToastStack, type ToastItem } from "./components/BrandPrimitives";
 import { api } from "./lib/api";
 import { t, type Lang } from "./lib/i18n";
@@ -53,7 +54,12 @@ export default function App() {
     githubRepo: "MeTheHan/FrameForge",
     autoCheckUpdates: true,
     customScanDirs: [],
+    simpleMode: true,
+    onboardingCompleted: true,
+    autoGameBoost: true,
   });
+  const [autoBoostedGame, setAutoBoostedGame] = useState<string | null>(null);
+  const autoBoostedRef = useRef<string | null>(null);
   const [hudOpen, setHudOpen] = useState<boolean>(false);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [dismissedUpdateBanner, setDismissedUpdateBanner] = useState<boolean>(false);
@@ -106,9 +112,9 @@ export default function App() {
       const auditRes = await api.getSystemAudit();
       setAudit(auditRes);
 
-      if (prefsRes.autoCheckUpdates && prefsRes.githubRepo.trim().includes("/")) {
+      if (prefsRes.autoCheckUpdates) {
         api
-          .checkForUpdates(prefsRes.githubRepo)
+          .checkForUpdates(prefsRes.githubRepo?.trim() || "MeTheHan/FrameForge")
           .then((upd) => setUpdateInfo(upd))
           .catch(() => {});
       }
@@ -137,6 +143,47 @@ export default function App() {
       unlisten?.();
     };
   }, []);
+
+  // Silent Auto Game-Boost: switches Windows Power Plan to High Performance when any installed game starts,
+  // and restores Balanced automatically when the game exits!
+  useEffect(() => {
+    if (prefs.autoGameBoost === false || games.length === 0) return;
+
+    const check = async () => {
+      try {
+        const running = await api.detectRunningGame();
+        if (running && !autoBoostedRef.current) {
+          autoBoostedRef.current = running;
+          setAutoBoostedGame(running);
+          api.setWindowsPowerPlan("high_performance").catch(() => {});
+          notify(
+            "info",
+            `Auto-Boost Aktif: ${running}`,
+            prefs.language === "en"
+              ? "Switched Windows to High Performance automatically."
+              : "Windows otomatik Yüksek Performans moduna alındı."
+          );
+        } else if (!running && autoBoostedRef.current) {
+          const prev = autoBoostedRef.current;
+          autoBoostedRef.current = null;
+          setAutoBoostedGame(null);
+          api.setWindowsPowerPlan("balanced").catch(() => {});
+          notify(
+            "info",
+            `Auto-Boost Tamamlandı (${prev})`,
+            prefs.language === "en"
+              ? "Game exited — returned to Balanced power plan."
+              : "Oyun kapandı — Dengeli güç planına geri dönüldü."
+          );
+        }
+      } catch {
+        // silent background check
+      }
+    };
+
+    const id = window.setInterval(check, 6000);
+    return () => window.clearInterval(id);
+  }, [prefs.autoGameBoost, prefs.language, games.length, notify]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -249,6 +296,46 @@ export default function App() {
   const handleToggleLang = async () => {
     const nextLang: Lang = prefs.language === "en" ? "tr" : "en";
     const nextPrefs = { ...prefs, language: nextLang };
+    setPrefs(nextPrefs);
+    await api.updateAppPreferences(nextPrefs).catch(() => {});
+  };
+
+  const handleToggleSimpleMode = async () => {
+    const nextSimple = !(prefs.simpleMode ?? true);
+    const nextPrefs = { ...prefs, simpleMode: nextSimple };
+    setPrefs(nextPrefs);
+    if (nextSimple && activeTab === "performance") {
+      setActiveTab("games");
+    }
+    await api.updateAppPreferences(nextPrefs).catch(() => {});
+  };
+
+  const handleCompleteOnboarding = async (
+    mode: "competitive" | "balanced" | "silent",
+    runOptimization: boolean
+  ) => {
+    if (runOptimization) {
+      try {
+        await api.applyAllSafeBoosts().catch(() => {});
+        const res = await api.optimizeAllGames(mode, bottleneck);
+        notify(
+          "success",
+          prefs.language === "en" ? "Quick Setup Complete!" : "Hızlı Kurulum Tamamlandı!",
+          res.message
+        );
+        refreshSnapshots();
+        refreshGames();
+      } catch (e) {
+        notify("error", "Optimizasyon Hatası", String(e));
+      }
+    }
+    const nextPrefs = { ...prefs, onboardingCompleted: true };
+    setPrefs(nextPrefs);
+    await api.updateAppPreferences(nextPrefs).catch(() => {});
+  };
+
+  const handleSkipOnboarding = async () => {
+    const nextPrefs = { ...prefs, onboardingCompleted: true };
     setPrefs(nextPrefs);
     await api.updateAppPreferences(nextPrefs).catch(() => {});
   };
@@ -416,7 +503,15 @@ export default function App() {
             <div className="flex items-center gap-2 shrink-0">
               {updateInfo.downloadUrl && (
                 <button
-                  onClick={() => api.openReleaseUrl(updateInfo.downloadUrl!)}
+                  onClick={async () => {
+                    notify("info", "Güncelleme İndiriliyor...", "Kurulum dosyası GitHub'dan indirilip başlatılacak.");
+                    try {
+                      const msg = await api.downloadAndInstallUpdate(updateInfo.downloadUrl!);
+                      notify("success", "Güncelleme Başlatıldı", msg);
+                    } catch (e) {
+                      notify("error", "İndirme Hatası", String(e));
+                    }
+                  }}
                   className="ff-btn-primary px-3 py-1 rounded-lg text-xs flex items-center gap-1 cursor-pointer"
                 >
                   <ExternalLink className="w-3 h-3" /> {t(lang, "download")}
@@ -437,6 +532,10 @@ export default function App() {
         <Sidebar
           activeTab={activeTab}
           lang={lang}
+          simpleMode={prefs.simpleMode ?? true}
+          autoGameBoost={prefs.autoGameBoost ?? true}
+          autoBoostedGame={autoBoostedGame}
+          onToggleSimpleMode={handleToggleSimpleMode}
           onSelectTab={setActiveTab}
           auditIssueCount={auditIssueCount}
           gamesCount={games.length}
@@ -550,6 +649,15 @@ export default function App() {
         onToggleTelemetry={() => setIsPolling((v) => !v)}
         onHighPerfPower={handleQuickHighPerf}
         onToggleHud={handleToggleHud}
+      />
+
+      <QuickStartWizard
+        open={!isScanning && prefs.onboardingCompleted === false}
+        lang={lang}
+        hw={hw}
+        games={games}
+        onComplete={handleCompleteOnboarding}
+        onSkip={handleSkipOnboarding}
       />
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />

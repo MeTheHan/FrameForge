@@ -505,6 +505,63 @@ fn build_context_tags(ctx: &FullAiContext<'_>) -> Vec<String> {
 // MAIN AGENTIC ENTRYPOINT (MULTI-STEP REACT LOOP + AUTO-LOCAL DISCOVERY)
 // =========================================================================
 
+/// Detects the language of the user's actual message so the AI always responds in the same language
+/// the user wrote in (e.g., Turkish question -> 100% Turkish answer, English question -> 100% English answer).
+fn detect_message_language<'a>(user_question: &str, fallback_ui_lang: &'a str) -> &'a str {
+    let q = user_question.trim();
+    if q.is_empty() {
+        return fallback_ui_lang;
+    }
+    // 1. Turkish-specific diacritics are an immediate high-confidence signal
+    const TR_CHARS: &[char] = &['ç', 'ğ', 'ı', 'ö', 'ş', 'ü', 'Ç', 'Ğ', 'İ', 'Ö', 'Ş', 'Ü'];
+    if q.chars().any(|c| TR_CHARS.contains(&c)) {
+        return "tr";
+    }
+
+    let ql = format!(" {} ", q.to_lowercase());
+    let tr_words = [
+        " merhaba", " selam", " nasilsin", " nasil ", " neden ", " nedir", " oyun", " ayar",
+        " ekran", " kart", " takil", " kasi", " isin", " yardim", " bilgisayar", " sistem",
+        " bana ", " benim ", " cok ", " daha ", " icin ", " veya ", " ama ", " evet",
+        " hayir", " tesekkur", " sagol", " kac ", " ne ", " var ", " yok ", " olur ",
+        " oldu", " yap ", " ver ", " soyle", " analiz", " dusuyor", " kasma", " donuyor",
+        " sicak", " sessiz", " rekabet", " dengeli", " kalite", " guc ", " belle",
+    ];
+    let en_words = [
+        " hello", " hi ", " hey ", " how ", " what ", " why ", " my ", " the ", " game ",
+        " games ", " settings", " help ", " please", " thank", " can you", " optimize ",
+        " stutter", " fix ", " which ", " best ", " should ", " would ", " could ",
+        " explain ", " check ", " show ", " estimate ", " upgrade ", " autopilot_full_pc_audit",
+    ];
+
+    let tr_score: usize = tr_words.iter().filter(|w| ql.contains(*w)).count();
+    let en_score: usize = en_words.iter().filter(|w| ql.contains(*w)).count();
+
+    if tr_score > en_score {
+        "tr"
+    } else if en_score > tr_score {
+        "en"
+    } else {
+        fallback_ui_lang
+    }
+}
+
+/// Identifies compact local Ollama models (0.5B–3B, or custom `frameforge-1.5b`) that perform
+/// dramatically better with a concise, native-language prompt and natural ChatML output
+/// instead of a massive English ReAct JSON schema.
+fn is_compact_ollama_model(cfg: &AiProviderConfig) -> bool {
+    if cfg.provider != "ollama" {
+        return false;
+    }
+    let m = cfg.model.to_lowercase();
+    m.contains("1.5b")
+        || m.contains("0.5b")
+        || m.contains("1b")
+        || m.contains("2b")
+        || m.contains("3b")
+        || m.contains("frameforge")
+}
+
 pub async fn ask_ai_advisor(
     cfg: &AiProviderConfig,
     hw: &HardwareProfile,
@@ -516,11 +573,14 @@ pub async fn ask_ai_advisor(
     lang: &str,
     user_question: &str,
 ) -> AiAdviceResponse {
-    // 0. Auto-learn explicit user preference statements into Long-Term AI Memory
+    // 0. Detect the actual language of the user's message so replies always match what the user typed!
+    let effective_lang = detect_message_language(user_question, lang);
+
+    // 0b. Auto-learn explicit user preference statements into Long-Term AI Memory
     let auto_learned = maybe_auto_learn_preference(user_question);
 
     // 1. Run live investigation baseline probes
-    let ctx = run_live_investigation(hw, games, game, plan, bottleneck, history, lang);
+    let ctx = run_live_investigation(hw, games, game, plan, bottleneck, history, effective_lang);
     let tags = build_context_tags(&ctx);
 
     // 2. Auto-detect Local Ollama (:11434) or LM Studio (:1234) if user is currently on "offline"
@@ -574,6 +634,9 @@ pub async fn run_autopilot_audit(
 }
 
 /// TRUE MULTI-STEP REACT LOOP (up to 2 autonomous tool-calling rounds + final structured synthesis!)
+/// For compact local Ollama models (e.g. `frameforge-1.5b`, `qwen2.5:1.5b`), uses a clean, concise
+/// native-language ChatML prompt without forcing JSON mode so the model responds fast, naturally,
+/// and strictly in the language the user wrote!
 async fn run_multistep_neural_react(
     cfg: &AiProviderConfig,
     ctx: &FullAiContext<'_>,
@@ -581,6 +644,34 @@ async fn run_multistep_neural_react(
     tags: Vec<String>,
     auto_learned: Option<String>,
 ) -> AiAdviceResponse {
+    let compact_ollama = is_compact_ollama_model(cfg);
+    if compact_ollama {
+        let compact_prompt = build_compact_ollama_prompt(ctx);
+        let loop_history: Vec<AiChatMessage> =
+            ctx.history.iter().rev().take(6).rev().cloned().collect();
+        match call_ollama_api(cfg, &compact_prompt, &loop_history, user_question, false).await {
+            Ok(raw_text) => {
+                let mut parsed =
+                    parse_structured_llm_response(&cfg.provider, &cfg.model, &raw_text, ctx);
+                parsed.context_tags = tags;
+                parsed.is_neural_llm = true;
+                parsed.tool_rounds = 0;
+                parsed.reasoning_steps = ctx.trace_steps.clone();
+                if parsed.learned_memory.is_none() {
+                    parsed.learned_memory = auto_learned;
+                }
+                return parsed;
+            }
+            Err(err) => {
+                let mut fb = generate_live_local_synthesis(ctx, user_question);
+                fb.provider_used = format!("Yerel Analiz Motoru (Ollama Hatası: {})", err);
+                fb.context_tags = tags;
+                fb.learned_memory = auto_learned;
+                return fb;
+            }
+        }
+    }
+
     let system_prompt = build_agentic_react_prompt(ctx);
     let mut loop_history: Vec<AiChatMessage> = ctx.history.iter().rev().take(8).rev().cloned().collect();
     let mut all_steps = ctx.trace_steps.clone();
@@ -591,7 +682,7 @@ async fn run_multistep_neural_react(
         let raw_res = match cfg.provider.as_str() {
             "gemini" => call_gemini_api(cfg, &system_prompt, &loop_history, &current_prompt).await,
             "openai" => call_openai_api(cfg, &system_prompt, &loop_history, &current_prompt).await,
-            "ollama" => call_ollama_api(cfg, &system_prompt, &loop_history, &current_prompt).await,
+            "ollama" => call_ollama_api(cfg, &system_prompt, &loop_history, &current_prompt, true).await,
             _ => Err("Unsupported provider".into()),
         };
 
@@ -1009,12 +1100,70 @@ fn generate_live_local_synthesis(ctx: &FullAiContext<'_>, user_question: &str) -
     }
 }
 
+/// Builds a clean, concise, native-language system prompt for compact local Ollama models (0.5B–3B, frameforge-1.5b)
+/// so they strictly follow the user's message language without slipping into English!
+fn build_compact_ollama_prompt(ctx: &FullAiContext<'_>) -> String {
+    let gpu = ctx
+        .hw
+        .primary_gpu
+        .as_ref()
+        .map(|g| format!("{} ({:.0} GB VRAM)", g.name, g.vram_total_mb as f64 / 1024.0))
+        .unwrap_or_else(|| "Bilinmiyor".into());
+    let games_str = ctx
+        .games
+        .iter()
+        .take(8)
+        .map(|g| g.name.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    if ctx.lang == "en" {
+        format!(
+            "You are FrameForge, a helpful local PC gaming performance & optimization assistant.\n\
+LANGUAGE RULE: The user wrote in English. Reply 100% in natural, clear, concise English.\n\
+User PC Specs:\n\
+- GPU: {gpu}\n\
+- CPU: {cpu}\n\
+- RAM: {ram_used:.1}/{ram_total:.0} GB\n\
+- Live Sensors: GPU Temp {temp:?}C, VRAM {vram_pct:.0}%\n\
+- Installed Games: {games}\n\
+Answer directly, practically, and concisely. Use short bullet points when recommending settings.",
+            gpu = gpu,
+            cpu = ctx.hw.cpu.name,
+            ram_used = ctx.live_sensor.ram_used_gb,
+            ram_total = ctx.live_sensor.ram_total_gb,
+            temp = ctx.live_sensor.gpu_temp_c,
+            vram_pct = ctx.live_sensor.vram_pressure_pct,
+            games = if games_str.is_empty() { "None" } else { &games_str },
+        )
+    } else {
+        format!(
+            "Sen FrameForge yerel yapay zeka PC performans ve oyun optimizasyon asistanısın.\n\
+KESİN DİL KURALI: Kullanıcı Türkçe yazdı. Yanıtının TAMAMINI doğal, akıcı ve net Türkçe yaz. Asla İngilizce yanıt verme.\n\
+Kullanıcının Bilgisayar Özellikleri:\n\
+- Ekran Kartı (GPU): {gpu}\n\
+- İşlemci (CPU): {cpu}\n\
+- RAM: {ram_used:.1}/{ram_total:.0} GB\n\
+- Canlı Sensör: GPU Sıcaklık {temp:?}°C, VRAM Kullanımı %{vram_pct:.0}\n\
+- Kurulu Oyunlar: {games}\n\
+Kısa, doğru, pratik ve doğrudan kullanıcının sorusuna yönelik Türkçe yanıt ver.",
+            gpu = gpu,
+            cpu = ctx.hw.cpu.name,
+            ram_used = ctx.live_sensor.ram_used_gb,
+            ram_total = ctx.live_sensor.ram_total_gb,
+            temp = ctx.live_sensor.gpu_temp_c,
+            vram_pct = ctx.live_sensor.vram_pressure_pct,
+            games = if games_str.is_empty() { "Yok" } else { &games_str },
+        )
+    }
+}
+
 /// Builds the Multi-Step ReAct System Prompt with 6 live autonomous tools + Long-Term Memory + Custom Config Patching!
 fn build_agentic_react_prompt(ctx: &FullAiContext<'_>) -> String {
     let lang_rule = if ctx.lang == "en" {
-        "Respond in natural, sharp, deeply insightful English."
+        "CRITICAL LANGUAGE RULE: Match the exact language of the user's message. Respond 100% in natural, sharp, deeply insightful English."
     } else {
-        "Doğal, akıcı, ezberden uzak, doğrudan kullanıcının sorusuna odaklanan derin teknik Türkçe yanıt ver."
+        "KESİN DİL KURALI: Kullanıcının yazdığı dilde yanıt ver. Kullanıcı Türkçe yazdığı için başlık, açıklama ve maddelerin TAMAMINI doğal, akıcı ve net Türkçe yaz (asla İngilizce cevap verme)."
     };
 
     let gpu = ctx
@@ -1226,6 +1375,7 @@ async fn call_ollama_api(
     system_prompt: &str,
     history: &[AiChatMessage],
     user_question: &str,
+    force_json: bool,
 ) -> Result<String, String> {
     let base = if cfg.endpoint.trim().is_empty() { "http://localhost:11434" } else { cfg.endpoint.trim().trim_end_matches('/') };
     let model = if cfg.model.trim().is_empty() { "llama3.1" } else { cfg.model.trim() };
@@ -1236,8 +1386,12 @@ async fn call_ollama_api(
         messages.push(serde_json::json!({ "role": role, "content": msg.content }));
     }
     messages.push(serde_json::json!({ "role": "user", "content": user_question }));
-    let body = serde_json::json!({ "model": model, "format": "json", "stream": false, "messages": messages });
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(45)).build().map_err(|e| e.to_string())?;
+    let body = if force_json {
+        serde_json::json!({ "model": model, "format": "json", "stream": false, "messages": messages })
+    } else {
+        serde_json::json!({ "model": model, "stream": false, "messages": messages })
+    };
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(60)).build().map_err(|e| e.to_string())?;
     let resp = client.post(&url).json(&body).send().await.map_err(|e| e.to_string())?;
     if !resp.status().is_success() {
         return Err(format!("HTTP {}", resp.status()));
@@ -1373,10 +1527,14 @@ fn parse_structured_llm_response(
     }
     AiAdviceResponse {
         provider_used: format!("{} ({})", provider.to_uppercase(), model),
-        headline: "FrameForge Neural AI Analizi".into(),
+        headline: if ctx.lang == "en" {
+            format!("FrameForge Local AI ({})", model)
+        } else {
+            format!("FrameForge Yerel AI ({})", model)
+        },
         explanation: explanation_lines.join("\n"),
         bullet_points: bullets.clone(),
-        suggested_tweaks: bullets,
+        suggested_tweaks: Vec::new(),
         reasoning_steps: Vec::new(),
         proposed_actions: Vec::new(),
         follow_ups: Vec::new(),

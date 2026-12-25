@@ -642,6 +642,15 @@ pub struct UpdateCheckResult {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct BulkOperationResult {
+    pub total_eligible: usize,
+    pub succeeded: usize,
+    pub skipped: usize,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AppPreferences {
     pub game_sleep_mode: bool,
     pub minimize_to_tray: bool,
@@ -657,6 +666,12 @@ pub struct AppPreferences {
     pub auto_check_updates: bool,
     #[serde(default)]
     pub custom_scan_dirs: Vec<String>,
+    #[serde(default = "default_true")]
+    pub simple_mode: bool,
+    #[serde(default)]
+    pub onboarding_completed: bool,
+    #[serde(default = "default_true")]
+    pub auto_game_boost: bool,
 }
 
 fn default_lang() -> String {

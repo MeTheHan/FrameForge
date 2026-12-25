@@ -1,7 +1,7 @@
 {
   "name": "frameforge",
   "private": true,
-  "version": "11.0.0",
+  "version": "11.2.0",
   "description": "FrameForge — Closed-Loop AI PC Game Optimizer & Telemetry Diagnostics",
   "type": "module",
   "scripts": {

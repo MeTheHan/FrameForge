@@ -20,6 +20,7 @@ import {
   Unlock,
   Wrench,
   X,
+  Zap,
 } from "lucide-react";
 import type {
   AiAdviceResponse,
@@ -288,6 +289,8 @@ export const OptimizerView: React.FC<OptimizerViewProps> = ({
   const [loadingPlan, setLoadingPlan] = useState(false);
   const [applying, setApplying] = useState(false);
   const [restoringOriginal, setRestoringOriginal] = useState(false);
+  const [bulkMode, setBulkMode] = useState<"balanced" | "competitive" | "silent">("balanced");
+  const [bulkBusy, setBulkBusy] = useState<"optimize" | "restore" | null>(null);
 
   // Add folder / manual game drawers
   const [addMode, setAddMode] = useState<"none" | "folder" | "custom">("none");
@@ -580,6 +583,44 @@ export const OptimizerView: React.FC<OptimizerViewProps> = ({
     }
   };
 
+  const handleBulkOptimizeAll = async () => {
+    setBulkBusy("optimize");
+    try {
+      const res = await api.optimizeAllGames(bulkMode, latestBottleneck);
+      onNotify(
+        res.succeeded > 0 ? "success" : "info",
+        lang === "en" ? "Bulk Game Optimization" : "Toplu Oyun Optimizasyonu",
+        res.message
+      );
+      const refreshed = await api.scanGames();
+      onGamesUpdated(refreshed);
+      onSnapshotCreated();
+    } catch (e) {
+      onNotify("error", lang === "en" ? "Bulk Optimize Failed" : "Toplu Optimize Hatası", String(e));
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
+  const handleBulkRestoreAll = async () => {
+    setBulkBusy("restore");
+    try {
+      const res = await api.restoreAllGamesOriginal();
+      onNotify(
+        res.succeeded > 0 ? "success" : "info",
+        lang === "en" ? "Restored All Originals" : "Tüm Oyunlar Orijinale Döndü",
+        res.message
+      );
+      const refreshed = await api.scanGames();
+      onGamesUpdated(refreshed);
+      onSnapshotCreated();
+    } catch (e) {
+      onNotify("error", lang === "en" ? "Bulk Restore Failed" : "Toplu Geri Alma Hatası", String(e));
+    } finally {
+      setBulkBusy(null);
+    }
+  };
+
   // =========================================================================
   // VIEW A: CALM VISUAL COVER-ART GAMES HOME GRID
   // =========================================================================
@@ -588,6 +629,8 @@ export const OptimizerView: React.FC<OptimizerViewProps> = ({
     const filtered = activeList.filter((g) =>
       g.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
     );
+    const autoEligibleCount = games.filter((g) => g.configFile?.exists).length;
+    const optimizedGamesCount = new Set(snapshots.map((s) => s.gameId)).size;
 
     return (
       <div className="space-y-6 pb-8">
@@ -631,6 +674,74 @@ export const OptimizerView: React.FC<OptimizerViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* 1-Click Bulk Optimize All / Restore All Bar */}
+        {autoEligibleCount > 0 && (
+          <div className="ff-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-sky-400/20">
+            <div className="flex items-center gap-2.5 text-xs">
+              <Zap className="w-4 h-4 text-sky-400 shrink-0" />
+              <span className="text-zinc-200 font-medium">
+                {lang === "en"
+                  ? `1-Click Bulk Action (${autoEligibleCount} auto-optimizable games)`
+                  : `Tek Tıkla Toplu İşlem (${autoEligibleCount} oyun otomatik optimize edilebilir)`}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={bulkMode}
+                onChange={(e) =>
+                  setBulkMode(e.target.value as "balanced" | "competitive" | "silent")
+                }
+                className="px-2.5 py-1.5 rounded-lg text-xs bg-[#12141a] border border-white/10 text-zinc-200 focus:outline-none focus:border-sky-400/50 cursor-pointer"
+              >
+                <option value="balanced">
+                  {lang === "en" ? "Balanced (Recommended)" : "Dengeli (Önerilen)"}
+                </option>
+                <option value="competitive">
+                  {lang === "en" ? "Max FPS (Competitive)" : "Maks FPS (Rekabetçi)"}
+                </option>
+                <option value="silent">
+                  {lang === "en" ? "Quiet & Cool" : "Sessiz & Serin"}
+                </option>
+              </select>
+
+              <button
+                type="button"
+                disabled={bulkBusy !== null}
+                onClick={handleBulkOptimizeAll}
+                className="ff-btn-primary px-3.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {bulkBusy === "optimize"
+                  ? lang === "en"
+                    ? "Optimizing..."
+                    : "Optimize Ediliyor..."
+                  : lang === "en"
+                  ? "Optimize All Games"
+                  : "Tüm Oyunları Optimize Et"}
+              </button>
+
+              {optimizedGamesCount > 0 && (
+                <button
+                  type="button"
+                  disabled={bulkBusy !== null}
+                  onClick={handleBulkRestoreAll}
+                  className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
+                  {bulkBusy === "restore"
+                    ? lang === "en"
+                      ? "Restoring..."
+                      : "Geri Alınıyor..."
+                    : lang === "en"
+                    ? `Restore All (${optimizedGamesCount})`
+                    : `Hepsini Geri Al (${optimizedGamesCount})`}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Add Folder / Custom Config Drawer */}
         <AnimatePresence>

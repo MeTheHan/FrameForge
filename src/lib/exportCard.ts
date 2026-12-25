@@ -55,20 +55,44 @@ export function downloadPerformanceCardPng(
   ctx.font = "500 18px Inter, Segoe UI, sans-serif";
   ctx.fillText(`${gpuName}  ·  ${cpuName}`, 68, 188);
 
-  // 4 Big Metric Comparison Cards
+  // 4 Big Metric Comparison Cards (smart fallback so empty FPS or 0% hybrid-laptop VRAM never looks broken!)
+  const hasFps = Boolean(before.analysis.avgFps || after.analysis.avgFps);
+  const hasVram =
+    before.analysis.maxVramPressurePct > 0 || after.analysis.maxVramPressurePct > 0;
+
   const cards = [
-    {
-      label: "ORTALAMA FPS (ETW)",
-      beforeVal: before.analysis.avgFps ? `${before.analysis.avgFps}` : "—",
-      afterVal: after.analysis.avgFps ? `${after.analysis.avgFps}` : "—",
-      accent: "#34d399",
-    },
-    {
-      label: "DXGI VRAM BASINCI",
-      beforeVal: `%${before.analysis.maxVramPressurePct}`,
-      afterVal: `%${after.analysis.maxVramPressurePct}`,
-      accent: "#22d3ee",
-    },
+    hasFps
+      ? {
+          label: "ORTALAMA FPS (ETW)",
+          beforeVal: before.analysis.avgFps ? `${before.analysis.avgFps}` : "—",
+          afterVal: after.analysis.avgFps ? `${after.analysis.avgFps}` : "—",
+          accent: "#34d399",
+        }
+      : {
+          label: "ORTALAMA GPU YÜKÜ",
+          beforeVal:
+            before.analysis.avgGpuPct !== null
+              ? `%${Math.round(before.analysis.avgGpuPct)}`
+              : "—",
+          afterVal:
+            after.analysis.avgGpuPct !== null
+              ? `%${Math.round(after.analysis.avgGpuPct)}`
+              : "—",
+          accent: "#34d399",
+        },
+    hasVram
+      ? {
+          label: "DXGI VRAM BASINCI",
+          beforeVal: `%${Math.round(before.analysis.maxVramPressurePct)}`,
+          afterVal: `%${Math.round(after.analysis.maxVramPressurePct)}`,
+          accent: "#22d3ee",
+        }
+      : {
+          label: "ORTALAMA CPU YÜKÜ",
+          beforeVal: `%${Math.round(before.analysis.avgCpuPct)}`,
+          afterVal: `%${Math.round(after.analysis.avgCpuPct)}`,
+          accent: "#22d3ee",
+        },
     {
       label: "PEAK TEK ÇEKİRDEK CPU",
       beforeVal: `%${before.analysis.avgPeakCorePct}`,
@@ -138,7 +162,7 @@ export function downloadPerformanceCardPng(
   ctx.fillStyle = "#71717a";
   ctx.font = "500 13px Inter, Segoe UI, sans-serif";
   ctx.fillText(
-    `FrameForge v5.5 · Anti-Cheat Safe (Vanguard & EAC Compatible) · ${new Date().toLocaleDateString("tr-TR")}`,
+    `FrameForge v11.2 · Anti-Cheat Safe (Vanguard & EAC Compatible) · ${new Date().toLocaleDateString("tr-TR")}`,
     92,
     544
   );

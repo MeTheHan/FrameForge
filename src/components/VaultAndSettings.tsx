@@ -3,6 +3,7 @@ import {
   Archive,
   RotateCcw,
   Bot,
+  Download,
   Save,
   Sparkles,
   ExternalLink,
@@ -51,6 +52,7 @@ export const VaultAndSettings: React.FC<VaultAndSettingsProps> = ({
   });
   const [newDir, setNewDir] = useState("");
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
   const [testingAi, setTestingAi] = useState(false);
 
@@ -87,8 +89,11 @@ export const VaultAndSettings: React.FC<VaultAndSettingsProps> = ({
   const handleCheckUpdates = async () => {
     setCheckingUpdate(true);
     try {
-      await api.updateAppPreferences(prefs);
-      const res = await api.checkForUpdates(prefs.githubRepo || null);
+      const effectiveRepo = prefs.githubRepo?.trim() || "MeTheHan/FrameForge";
+      const nextPrefs = { ...prefs, githubRepo: effectiveRepo };
+      onPrefsUpdated(nextPrefs);
+      await api.updateAppPreferences(nextPrefs);
+      const res = await api.checkForUpdates(effectiveRepo);
       onUpdateChecked(res);
       onNotify(
         res.updateAvailable ? "success" : "info",
@@ -103,6 +108,25 @@ export const VaultAndSettings: React.FC<VaultAndSettingsProps> = ({
       onNotify("error", lang === "en" ? "Update Error" : "Güncelleme Hatası", String(e));
     } finally {
       setCheckingUpdate(false);
+    }
+  };
+
+  const handleInstallUpdate = async (url: string) => {
+    setDownloadingUpdate(true);
+    onNotify(
+      "info",
+      lang === "en" ? "Downloading Update..." : "Güncelleme İndiriliyor...",
+      lang === "en"
+        ? "Downloading installer from GitHub Releases and launching setup..."
+        : "GitHub Releases üzerinden yeni kurulum indiriliyor ve başlatılacak..."
+    );
+    try {
+      const msg = await api.downloadAndInstallUpdate(url);
+      onNotify("success", lang === "en" ? "Update Ready" : "Güncelleme Başlatıldı", msg);
+    } catch (e) {
+      onNotify("error", lang === "en" ? "Download Error" : "İndirme Hatası", String(e));
+    } finally {
+      setDownloadingUpdate(false);
     }
   };
 
@@ -293,21 +317,28 @@ export const VaultAndSettings: React.FC<VaultAndSettingsProps> = ({
               <Sparkles className="w-4 h-4 text-sky-400" />
               {t(lang, "githubUpdaterTitle")}
             </h2>
-            <span className="text-xs font-mono text-zinc-400">v11.0.0</span>
+            <span className="text-xs font-mono text-zinc-400">
+              v{updateInfo?.currentVersion || "11.2.0"}
+            </span>
           </div>
           <div className="flex gap-2">
             <input
               type="text"
-              value={prefs.githubRepo}
+              value={prefs.githubRepo || "MeTheHan/FrameForge"}
               onChange={(e) => onPrefsUpdated({ ...prefs, githubRepo: e.target.value })}
-              onBlur={() => savePrefs(prefs)}
-              placeholder="owner/frameforge"
+              onBlur={() =>
+                savePrefs({
+                  ...prefs,
+                  githubRepo: prefs.githubRepo?.trim() || "MeTheHan/FrameForge",
+                })
+              }
+              placeholder="https://github.com/MeTheHan/FrameForge"
               className="flex-1 px-3 py-2 text-xs font-mono rounded-xl bg-[#12141a] border border-white/10 text-white focus:outline-none focus:border-sky-400/50"
             />
             <button
               onClick={handleCheckUpdates}
               disabled={checkingUpdate}
-              className="ff-btn-secondary px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer"
+              className="ff-btn-secondary px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${checkingUpdate ? "animate-spin" : ""}`}
@@ -327,15 +358,45 @@ export const VaultAndSettings: React.FC<VaultAndSettingsProps> = ({
             />
           </label>
           {updateInfo && (
-            <div className="p-3 rounded-xl bg-[#14171f] text-xs text-zinc-300 flex items-center justify-between gap-2">
-              <span>{updateInfo.statusMessage}</span>
-              {updateInfo.updateAvailable && updateInfo.downloadUrl && (
-                <button
-                  onClick={() => api.openReleaseUrl(updateInfo.downloadUrl!)}
-                  className="ff-btn-primary px-3 py-1 rounded-lg text-xs flex items-center gap-1 shrink-0 cursor-pointer"
-                >
-                  <ExternalLink className="w-3 h-3" /> {t(lang, "download")}
-                </button>
+            <div className="p-3 rounded-xl bg-[#14171f] border border-white/[0.06] text-xs text-zinc-300 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>{updateInfo.statusMessage}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {updateInfo.updateAvailable && updateInfo.downloadUrl && (
+                    <button
+                      disabled={downloadingUpdate}
+                      onClick={() => handleInstallUpdate(updateInfo.downloadUrl!)}
+                      className="ff-btn-primary px-3 py-1 rounded-lg text-xs flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      {downloadingUpdate ? (
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Download className="w-3 h-3" />
+                      )}
+                      {downloadingUpdate
+                        ? lang === "en"
+                          ? "Downloading..."
+                          : "İniyor..."
+                        : lang === "en"
+                        ? "1-Click Download & Install"
+                        : "Tek Tıkla İndir & Kur"}
+                    </button>
+                  )}
+                  {updateInfo.releasePageUrl && (
+                    <button
+                      onClick={() => api.openReleaseUrl(updateInfo.releasePageUrl!)}
+                      className="ff-btn-secondary px-2.5 py-1 rounded-lg text-xs flex items-center gap-1 cursor-pointer"
+                    >
+                      <ExternalLink className="w-3 h-3 text-sky-400" />
+                      Releases
+                    </button>
+                  )}
+                </div>
+              </div>
+              {updateInfo.releaseTitle && (
+                <p className="text-[11px] text-zinc-400">
+                  {updateInfo.latestVersion}: {updateInfo.releaseTitle}
+                </p>
               )}
             </div>
           )}

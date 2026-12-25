@@ -535,6 +535,13 @@ export interface UpdateCheckResult {
   statusMessage: string;
 }
 
+export interface BulkOperationResult {
+  totalEligible: number;
+  succeeded: number;
+  skipped: number;
+  message: string;
+}
+
 export interface AppPreferences {
   gameSleepMode: boolean;
   minimizeToTray: boolean;
@@ -544,6 +551,9 @@ export interface AppPreferences {
   githubRepo: string;
   autoCheckUpdates: boolean;
   customScanDirs: string[];
+  simpleMode?: boolean;
+  onboardingCompleted?: boolean;
+  autoGameBoost?: boolean;
 }
 
 export type ActiveTab = "games" | "ai" | "performance" | "system" | "settings";

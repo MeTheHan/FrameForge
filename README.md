@@ -6,7 +6,7 @@
 <br />
 
 <a href="https://github.com/MeTheHan/FrameForge/releases/latest">
-  <img src="https://img.shields.io/badge/Download_Windows_.exe-v11.0.0_(2.5_MB)-38bdf8?style=for-the-badge&logo=windows&logoColor=0b0e14" alt="Download FrameForge for Windows" />
+  <img src="https://img.shields.io/badge/Download_Windows_.exe-v11.2.0_(2.6_MB)-38bdf8?style=for-the-badge&logo=windows&logoColor=0b0e14" alt="Download FrameForge for Windows" />
 </a>
 &nbsp;
 <a href="https://methehan.github.io/FrameForge/">
@@ -54,7 +54,7 @@ Most PC "game optimizers" fall into two broken extremes: static lookup tables th
 
 **FrameForge** takes a strict systems-engineering approach — measuring your **real silicon throughput**, adapting via **local closed-loop machine learning**, editing game config files offline with **SHA-256 untouched original rollback**, and proving whether optimizations actually worked using **Intel PresentMon ETW**.
 
-| Capability | **FrameForge v10.1** | NVIDIA App / GFE | Generic "FPS Boosters" | Manual `.ini` Tweaking |
+| Capability | **FrameForge v11.2** | NVIDIA App / GFE | Generic "FPS Boosters" | Manual `.ini` Tweaking |
 | :--- | :---: | :---: | :---: | :---: |
 | **GPU Vendor Support** | NVIDIA, AMD & Intel | NVIDIA only | Mixed | All |
 | **Real Silicon Calibration (45W vs 115W)** | ✅ 5s WebGL2 + Rust IPC | ❌ Static GPU name table | ❌ None | ❌ Guesswork |
@@ -79,9 +79,9 @@ Most PC "game optimizers" fall into two broken extremes: static lookup tables th
       </p>
     </td>
     <td width="50%" valign="top">
-      <h3>🧠 Autonomous Multi-Step AI v10 + Distillation</h3>
+      <h3>🧠 Autonomous Multi-Step AI + 1-Click Local 1.5B Model</h3>
       <p>
-        A ReAct agent with <b>6 live native inspection tools</b> (raw game config reader, live sensors, background process scanner, shader cache &amp; DLSS DLL inspector, telemetry history, Pareto solver), persistent local memory, and <b>1-click surgical config patching</b>. Works locally or with free <b>Gemini 2.5 Flash</b>, <b>DeepSeek-R1</b>, <b>Qwen 3</b>, <b>Ollama</b> &amp; <b>LM Studio</b> — plus 1-click LoRA distillation (<code>👍</code>) to train your own ~950 MB model.
+        A ReAct agent with <b>6 live native inspection tools</b> (raw game config reader, live sensors, background process scanner, shader cache &amp; DLSS DLL inspector, telemetry history, Pareto solver), persistent local memory, language-matched replies (TR/EN), and <b>1-click surgical config patching</b>. Install our pre-trained <b>FrameForge-1.5B (~950 MB)</b> offline model in 1 click (auto-detects/installs Ollama) or connect free <b>Gemini 2.5 Flash</b>, <b>DeepSeek-R1</b> &amp; <b>Qwen 3</b>.
       </p>
     </td>
   </tr>
@@ -93,9 +93,9 @@ Most PC "game optimizers" fall into two broken extremes: static lookup tables th
       </p>
     </td>
     <td width="50%" valign="top">
-      <h3>🛡️ 9-Store Scanner &amp; SHA-256 Rollback Vault</h3>
+      <h3>🛡️ 9-Store Scanner, Simple/Pro Mode &amp; SHA-256 Vault</h3>
       <p>
-        Auto-discovers genuinely installed games across <b>Steam, Epic, Riot, Ubisoft, Rockstar, GOG, EA, Xbox &amp; custom folders</b> with strict physical executable verification (zero ghost/uninstalled games) + 10,000+ Ludusavi config manifest sync. Every edit archives your untouched original file with SHA-256 verification, blocks writes while the game is running, and provides a permanent <b>Restore Unoptimized Original</b> button + Steam Cloud read-only lock &amp; UE4/5 <code>Engine.ini</code> Stutter-Killer.
+        Auto-discovers genuinely installed games across <b>Steam, Epic, Riot, Ubisoft, Rockstar, GOG, EA, Xbox &amp; custom folders</b> with strict executable verification + <b>30s Quick-Start Wizard</b>, <b>Simple / Pro Mode</b> toggle, <b>1-Click Optimize All / Restore All</b>, silent <b>Auto Game-Boost</b>, and 1-click GitHub auto-updater. Every edit archives your untouched original file with SHA-256 verification and permanent <b>Restore Unoptimized Original</b> recovery.
       </p>
     </td>
   </tr>

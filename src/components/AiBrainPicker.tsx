@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import {
+  AlertTriangle,
   BookOpen,
   Check,
+  ChevronDown,
   Cloud,
   Copy,
   Download,
@@ -14,6 +17,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Upload,
   X,
 } from "lucide-react";
 import type { AiProviderConfig } from "../types";
@@ -176,9 +180,22 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
   const [distilledCount, setDistilledCount] = useState<number>(0);
   const [copiedCmd, setCopiedCmd] = useState<boolean>(false);
   const [busyModel, setBusyModel] = useState<string | null>(null);
+  const [importingGguf, setImportingGguf] = useState<boolean>(false);
+  const [installingOllama, setInstallingOllama] = useState<boolean>(false);
+  const [downloadingOfficial, setDownloadingOfficial] = useState<boolean>(false);
+  const [downloadProgress, setDownloadProgress] = useState<{
+    downloadedMb: number;
+    totalMb: number;
+    pct: number;
+    stage: string;
+  } | null>(null);
+  const [preparingPack, setPreparingPack] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err" | "info"; text: string } | null>(
     null
   );
+
+  const OFFICIAL_DRIVE_URL =
+    "https://drive.google.com/file/d/1uxohmEGKfRt5eroiDFFsN3jwuaHd_HSD/view?usp=sharing";
 
   useEffect(() => {
     if (!open) return;
@@ -191,6 +208,21 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
       .getMlModel()
       .then((m) => setDistilledCount(m.distilledExamplesCount))
       .catch(() => {});
+
+    let unlisten: (() => void) | undefined;
+    listen<{ downloadedMb: number; totalMb: number; pct: number; stage: string }>(
+      "gguf-download-progress",
+      (event) => {
+        setDownloadProgress(event.payload);
+      }
+    )
+      .then((fn) => {
+        unlisten = fn;
+      })
+      .catch(() => {});
+    return () => {
+      if (unlisten) unlisten();
+    };
   }, [open]);
 
   if (!open) return null;
@@ -267,6 +299,114 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
           ? `Switched to local model: ${modelId}`
           : `Lokal modele geçildi: ${modelId}`,
     });
+  };
+
+  const handlePrepareTrainingPack = async () => {
+    setPreparingPack(true);
+    try {
+      const msg = await api.prepareTrainingExportFolder();
+      setStatusMsg({ kind: "ok", text: msg });
+    } catch (e) {
+      setStatusMsg({ kind: "err", text: String(e) });
+    } finally {
+      setPreparingPack(false);
+    }
+  };
+
+  const handleAutoInstallOllama = async () => {
+    setInstallingOllama(true);
+    setStatusMsg({
+      kind: "info",
+      text:
+        lang === "en"
+          ? "Checking if Ollama is already installed; if missing, installing & starting automatically..."
+          : "Önce Ollama kurulu mu kontrol ediliyor; kurulu değilse arka planda otomatik kurulup başlatılacak...",
+    });
+    try {
+      const msg = await api.installAndStartOllama();
+      setOllamaInstalled(true);
+      const models = await api.listOllamaModels("http://localhost:11434").catch(() => []);
+      setInstalledLocalModels(models);
+      setStatusMsg({ kind: "ok", text: msg });
+    } catch (e) {
+      setStatusMsg({ kind: "err", text: String(e) });
+    } finally {
+      setInstallingOllama(false);
+    }
+  };
+
+  const handleDownloadOfficialModel = async () => {
+    setDownloadingOfficial(true);
+    setDownloadProgress({ downloadedMb: 0, totalMb: 950, pct: 0, stage: "checking" });
+    setStatusMsg({
+      kind: "info",
+      text:
+        lang === "en"
+          ? "Checking Ollama (auto-installing if missing), then downloading FrameForge-1.5B (~950 MB)..."
+          : "Önce Ollama kontrol ediliyor (kurulu değilse otomatik kurulur), ardından FrameForge-1.5B (~950 MB) indirilip bağlanacak...",
+    });
+    try {
+      const msg = await api.downloadOfficialFrameforgeModel();
+      setOllamaInstalled(true);
+      const nextCfg: AiProviderConfig = {
+        provider: "ollama",
+        apiKey: "",
+        model: "frameforge-1.5b",
+        endpoint: "http://localhost:11434",
+      };
+      onConfigured(nextCfg);
+      setInstalledLocalModels((prev) => Array.from(new Set([...prev, "frameforge-1.5b"])));
+      setStatusMsg({ kind: "ok", text: msg });
+    } catch (e) {
+      setStatusMsg({ kind: "err", text: String(e) });
+    } finally {
+      setDownloadingOfficial(false);
+      setDownloadProgress(null);
+    }
+  };
+
+  const handleImportGguf = async () => {
+    const hasOllama = await api.checkOllamaInstalled().catch(() => false);
+    setOllamaInstalled(hasOllama);
+    if (!hasOllama) {
+      setStatusMsg({
+        kind: "err",
+        text:
+          lang === "en"
+            ? "Ollama is not installed on your PC. Click 'Install Ollama First' (ollama.com/download), open it, and try again."
+            : "Bilgisayarında Ollama kurulu görünmüyor. Önce aşağıdaki 'Önce Ollama'yı Kur' butonundan kurup arka planda aç, sonra tekrar dene.",
+      });
+      return;
+    }
+
+    try {
+      const chosenPath = await api.pickGgufFile();
+      if (!chosenPath) return;
+
+      setImportingGguf(true);
+      setStatusMsg({
+        kind: "info",
+        text:
+          lang === "en"
+            ? "Creating Qwen2.5 ChatML Modelfile and registering frameforge-1.5b in Ollama (takes ~10–30s)..."
+            : "Qwen2.5 ChatML şablonlu Modelfile hazırlanıyor ve frameforge-1.5b Ollama'ya kaydediliyor (~10–30 sn sürebilir)...",
+      });
+
+      const msg = await api.importGgufToOllama(chosenPath, "frameforge-1.5b");
+      const nextCfg: AiProviderConfig = {
+        provider: "ollama",
+        apiKey: "",
+        model: "frameforge-1.5b",
+        endpoint: "http://localhost:11434",
+      };
+      onConfigured(nextCfg);
+      setInstalledLocalModels((prev) => Array.from(new Set([...prev, "frameforge-1.5b"])));
+      setStatusMsg({ kind: "ok", text: msg });
+    } catch (e) {
+      setStatusMsg({ kind: "err", text: String(e) });
+    } finally {
+      setImportingGguf(false);
+    }
   };
 
   return (
@@ -424,6 +564,111 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
       {/* TAB 2: COMPACT QUANTIZED 4-BIT LOCAL MODELS (390 MB -> 4.7 GB) */}
       {tab === "local" && (
         <div className="space-y-3">
+          {/* Featured Official Pre-Trained FrameForge-1.5B Card (No Colab Needed!) */}
+          <div className="p-4 rounded-xl bg-gradient-to-r from-[#141c2b] to-[#131823] border border-sky-400/35 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-white">
+                    FrameForge-1.5B (Q4_K_M · ~950 MB)
+                  </span>
+                  <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-400/30">
+                    {lang === "en" ? "Official Pre-Trained · No Colab Needed" : "Hazır Resmi Model · Colab Gerekmez"}
+                  </span>
+                </div>
+                <p className="text-[11.5px] text-zinc-400 mt-0.5">
+                  {lang === "en"
+                    ? "Our ready-to-use ~950 MB offline gaming AI model. Download & auto-register in Ollama with 1 click (or download via Google Drive and import)."
+                    : "Hiç Google Colab ile uğraşmadan hazır eğitilmiş ~950 MB'lık özel FrameForge modelimizi tek tıkla indirip Ollama'ya otomatik bağlayabilirsin."}
+                </p>
+              </div>
+            </div>
+
+            {downloadProgress && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-sky-300">
+                  <span>
+                    {downloadProgress.stage === "installing_ollama"
+                      ? lang === "en"
+                        ? "Installing Ollama automatically..."
+                        : "Ollama kurulu değil — otomatik kuruluyor..."
+                      : downloadProgress.stage === "registering"
+                      ? lang === "en"
+                        ? "Registering ChatML model in Ollama..."
+                        : "ChatML şablonuyla Ollama'ya kaydediliyor..."
+                      : `${downloadProgress.downloadedMb} MB / ${downloadProgress.totalMb} MB`}
+                  </span>
+                  <span>{Math.round(downloadProgress.pct)}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-sky-400 transition-all duration-300"
+                    style={{ width: `${Math.min(100, Math.max(2, downloadProgress.pct))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              {installedLocalModels.some((m) => m.startsWith("frameforge-1.5b")) ? (
+                currentCfg?.model?.startsWith("frameforge-1.5b") ? (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-medium">
+                    <Check className="w-3.5 h-3.5" />
+                    {lang === "en" ? "frameforge-1.5b Active" : "frameforge-1.5b Aktif"}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleUseInstalledLocal("frameforge-1.5b")}
+                    className="ff-btn-primary px-3.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    {lang === "en" ? "Use frameforge-1.5b" : "frameforge-1.5b Kullan"}
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  disabled={downloadingOfficial || importingGguf}
+                  onClick={handleDownloadOfficialModel}
+                  className="ff-btn-primary px-3.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {downloadingOfficial ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Download className="w-3.5 h-3.5" />
+                  )}
+                  {downloadingOfficial
+                    ? lang === "en"
+                      ? "Downloading & Installing..."
+                      : "İndiriliyor & Kuruluyor..."
+                    : lang === "en"
+                    ? "1-Click Download & Install (~950 MB)"
+                    : "Tek Tıkla İndir & Kur (~950 MB)"}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => api.openReleaseUrl(OFFICIAL_DRIVE_URL)}
+                className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
+                {lang === "en" ? "Google Drive Link" : "Google Drive'dan İndir"}
+              </button>
+
+              <button
+                type="button"
+                disabled={importingGguf || downloadingOfficial}
+                onClick={handleImportGguf}
+                className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                {lang === "en" ? "Import Local .gguf" : ".gguf Dosyasını İçe Aktar"}
+              </button>
+            </div>
+          </div>
+
           <div className="p-3 rounded-xl bg-[#12151c] border border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-zinc-300">
               {ollamaInstalled
@@ -437,11 +682,22 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
             {!ollamaInstalled && (
               <button
                 type="button"
-                onClick={() => api.openReleaseUrl("https://ollama.com/download")}
-                className="ff-btn-primary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                disabled={installingOllama}
+                onClick={handleAutoInstallOllama}
+                className="ff-btn-primary px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-                {lang === "en" ? "Download Ollama" : "Ollama İndir"}
+                {installingOllama ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                {installingOllama
+                  ? lang === "en"
+                    ? "Installing Ollama..."
+                    : "Ollama Kuruluyor..."
+                  : lang === "en"
+                  ? "1-Click Auto-Install Ollama"
+                  : "Tek Tıkla Ollama'yı Otomatik Kur"}
               </button>
             )}
           </div>
@@ -674,6 +930,88 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
             </p>
           </div>
 
+          {/* Fast Path: Ready-Made Official FrameForge-1.5B Model (Skip Colab Completely!) */}
+          <div className="p-4 rounded-xl bg-gradient-to-r from-[#141c2b] to-[#131823] border border-sky-400/35 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-sky-400" />
+                {lang === "en"
+                  ? "Skip Colab! Use Ready-Made FrameForge-1.5B (~950 MB)"
+                  : "Colab ile Uğraşmak İstemiyor musun? Hazır FrameForge-1.5B'yi Tek Tıkla Kur!"}
+              </h3>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+                {lang === "en" ? "Fastest Way · ~950 MB" : "En Hızlı Yol · ~950 MB"}
+              </span>
+            </div>
+            <p className="text-zinc-400">
+              {lang === "en"
+                ? "You don't have to train from scratch — click below to download our pre-trained Qwen2.5-1.5B-Instruct Q4_K_M .gguf from Google Drive and auto-configure Ollama, or open the Google Drive link directly."
+                : "Sıfırdan eğitim yapmadan hazır eğitilmiş FrameForge-1.5B (.gguf) modelimizi doğrudan Google Drive üzerinden indirip tek tıkla Ollama'ya bağlayabilirsin:"}
+            </p>
+            {downloadProgress && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] font-mono text-sky-300">
+                  <span>
+                    {downloadProgress.stage === "installing_ollama"
+                      ? lang === "en"
+                        ? "Installing Ollama automatically..."
+                        : "Ollama kurulu değil — otomatik kuruluyor..."
+                      : downloadProgress.stage === "registering"
+                      ? lang === "en"
+                        ? "Registering ChatML model in Ollama..."
+                        : "ChatML şablonuyla Ollama'ya kaydediliyor..."
+                      : `${downloadProgress.downloadedMb} MB / ${downloadProgress.totalMb} MB`}
+                  </span>
+                  <span>{Math.round(downloadProgress.pct)}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-sky-400 transition-all duration-300"
+                    style={{ width: `${Math.min(100, Math.max(2, downloadProgress.pct))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={downloadingOfficial || importingGguf}
+                onClick={handleDownloadOfficialModel}
+                className="ff-btn-primary px-3.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                {downloadingOfficial ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                {downloadingOfficial
+                  ? lang === "en"
+                    ? "Downloading & Installing..."
+                    : "İndiriliyor & Kuruluyor..."
+                  : lang === "en"
+                  ? "1-Click Download & Install (~950 MB)"
+                  : "Tek Tıkla İndir & Kur (~950 MB)"}
+              </button>
+              <button
+                type="button"
+                onClick={() => api.openReleaseUrl(OFFICIAL_DRIVE_URL)}
+                className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
+                {lang === "en" ? "Open Google Drive Link" : "Google Drive'dan İndir"}
+              </button>
+              <button
+                type="button"
+                disabled={importingGguf || downloadingOfficial}
+                onClick={handleImportGguf}
+                className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                {lang === "en" ? "Import Downloaded .gguf" : "İndirdiğim .gguf Dosyasını İçe Aktar"}
+              </button>
+            </div>
+          </div>
+
           {/* Part 2: 4-Step ~950 MB Custom Language Model Distillation Tutorial */}
           <div className="p-4 rounded-xl bg-[#14171f] border border-white/[0.07] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -692,43 +1030,52 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {/* Step 1 */}
-              <div className="p-3.5 rounded-xl bg-[#11141b] border border-white/[0.06] space-y-2">
-                <p className="font-semibold text-sky-300">
-                  {lang === "en"
-                    ? "Step 1 — Collect Teacher Examples (Distillation)"
-                    : "Adım 1 — Öğretmen Modelden Ders Biriktir"}
-                </p>
-                <p className="text-zinc-400">
-                  {lang === "en"
-                    ? 'Connect free Gemini 2.5 Flash or DeepSeek-R1, ask real PC optimization questions, and click "👍 Add to 1.5B Training Set" under great answers. They save automatically to distillation_dataset.jsonl.'
-                    : 'Ücretsiz Bulut sekmesinden Gemini 2.5 Flash veya DeepSeek-R1 bağla, oyun/PC soruları sor ve beğendiğin her cevabın altındaki "👍 1.5B Eğitim Setine Ekle" butonuna bas.'}
-                </p>
+              <div className="p-3.5 rounded-xl bg-[#11141b] border border-white/[0.06] space-y-2.5 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <p className="font-semibold text-sky-300">
+                    {lang === "en"
+                      ? "Step 1 — Prepare Dataset (Optional)"
+                      : "Adım 1 — Veri Setini Hazırla (İsteğe Bağlı)"}
+                  </p>
+                  <p className="text-zinc-400">
+                    {lang === "en"
+                      ? 'Ask questions in the Cloud tab and collect favorite answers with "Add to 1.5B Training Set". Want to try immediately with 0 samples? The built-in starter dataset (seed_distillation_dataset.jsonl) is automatically added. Click "Open Training Package" — both your .ipynb notebook and .jsonl dataset will be ready in one clean folder.'
+                      : 'Bulut sekmesinde sorular sorup beğendiğin yanıtları "1.5B Eğitim Setine Ekle" ile biriktir. Hiç veri biriktirmeden hemen denemek istersen sistemin hazır başlangıç veri seti (seed_distillation_dataset.jsonl) otomatik olarak klasöre eklenir. "Eğitim Paketini Aç" butonuna bas; açılan klasörde hem .ipynb defterin hem de .jsonl veri setin hazır olacak.'}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => api.openDistillationFolder()}
-                  className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  disabled={preparingPack}
+                  onClick={handlePrepareTrainingPack}
+                  className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer w-fit disabled:opacity-50"
                 >
-                  <FolderOpen className="w-3.5 h-3.5 text-sky-400" />
-                  {lang === "en" ? "Open Dataset Folder" : "Eğitim Dosyası Klasörünü Aç"}
+                  {preparingPack ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                  ) : (
+                    <FolderOpen className="w-3.5 h-3.5 text-sky-400" />
+                  )}
+                  {lang === "en" ? "Open Training Package" : "Eğitim Paketini Aç"}
                 </button>
               </div>
 
               {/* Step 2 */}
-              <div className="p-3.5 rounded-xl bg-[#11141b] border border-white/[0.06] space-y-2">
-                <p className="font-semibold text-sky-300">
-                  {lang === "en"
-                    ? "Step 2 — Open Free Google Colab (T4 GPU)"
-                    : "Adım 2 — Ücretsiz Google Colab Aç (T4 GPU)"}
-                </p>
-                <p className="text-zinc-400">
-                  {lang === "en"
-                    ? "Use Google's free cloud GPU so your own PC isn't stressed. In Colab choose: Runtime → Change runtime type → T4 GPU."
-                    : "Kendi bilgisayarını yormadan Google'ın ücretsiz ekran kartını kullan: Colab'ı aç → Çalışma Zamanı → Çalışma zamanı türünü değiştir → T4 GPU seç."}
-                </p>
+              <div className="p-3.5 rounded-xl bg-[#11141b] border border-white/[0.06] space-y-2.5 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <p className="font-semibold text-sky-300">
+                    {lang === "en"
+                      ? "Step 2 — Open Google Colab & Upload Notebook"
+                      : "Adım 2 — Google Colab'ı Aç ve Defteri Yükle"}
+                  </p>
+                  <p className="text-zinc-400">
+                    {lang === "en"
+                      ? "Go to colab.research.google.com. From the top menu click File → Upload notebook and open FrameForge_1_5B_Colab_Trainer.ipynb from the folder. Then go to Runtime → Change runtime type, select T4 GPU (or L4 GPU on Colab Pro) and save."
+                      : "colab.research.google.com adresine git. Üst menüden Dosya → Not defteri yükle yolunu izleyip klasördeki FrameForge_1_5B_Colab_Trainer.ipynb dosyasını aç. Ardından Çalışma zamanı → Çalışma zamanı türünü değiştir kısmından T4 GPU (Colab Pro kullanıyorsan L4 GPU) seç ve kaydet."}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => api.openReleaseUrl("https://colab.research.google.com/")}
-                  className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  className="ff-btn-secondary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer w-fit"
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
                   colab.research.google.com
@@ -737,53 +1084,119 @@ export const AiBrainPicker: React.FC<AiBrainPickerProps> = ({
 
               {/* Step 3 */}
               <div className="p-3.5 rounded-xl bg-[#11141b] border border-white/[0.06] space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold text-sky-300">
-                    {lang === "en"
-                      ? "Step 3 — Upload & Run Training (~10–15 min)"
-                      : "Adım 3 — Yükle & Eğitimi Başlat (~10–15 dk)"}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(
-                        "!pip install unsloth datasets trl\n!python finetune_frameforge_1_5b.py --dataset distillation_dataset.jsonl"
-                      );
-                      setCopiedCmd(true);
-                      setTimeout(() => setCopiedCmd(false), 2000);
-                    }}
-                    className="text-[11px] text-sky-400 hover:text-sky-300 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedCmd ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                    {copiedCmd ? (lang === "en" ? "Copied" : "Kopyalandı") : lang === "en" ? "Copy" : "Kopyala"}
-                  </button>
-                </div>
+                <p className="font-semibold text-sky-300">
+                  {lang === "en"
+                    ? "Step 3 — Start Training & Download .gguf (~5–15 min)"
+                    : "Adım 3 — Eğitimi Başlat ve .gguf Dosyasını İndir (~5–15 dk)"}
+                </p>
                 <p className="text-zinc-400">
                   {lang === "en"
-                    ? "Upload distillation_dataset.jsonl + training/FrameForge_1_5B_Colab_Trainer.ipynb (or finetune_frameforge_1_5b.py) and run:"
-                    : "Colab'a distillation_dataset.jsonl ile projedeki training/FrameForge_1_5B_Colab_Trainer.ipynb defterini (veya .py scriptini) atıp çalıştır:"}
+                    ? "From the top menu click Runtime → Run all. When the notebook prompts you to choose your .jsonl file, pick the dataset from your folder. Once training finishes, run the Drive cell to save the ~950 MB .gguf file safely to Google Drive and download it to your PC."
+                    : "Üst menüden Çalışma zamanı → Tümünü çalıştır de. Defter senden .jsonl dosyasını seçmeni istediğinde klasördeki veri setini seç. Eğitim bittiğinde son hücreyi çalıştırarak ~950 MB'lık .gguf dosyasını Google Drive'ına kaydet ve bilgisayarına indir."}
                 </p>
-                <pre className="p-2.5 rounded-lg bg-[#0b0d12] border border-white/[0.06] text-[10.5px] font-mono text-emerald-300 overflow-x-auto">
-{`!pip install unsloth datasets trl
-!python finetune_frameforge_1_5b.py --dataset distillation_dataset.jsonl`}
-                </pre>
               </div>
 
               {/* Step 4 */}
-              <div className="p-3.5 rounded-xl bg-[#11141b] border border-white/[0.06] space-y-2">
-                <p className="font-semibold text-sky-300">
-                  {lang === "en"
-                    ? "Step 4 — Plug Your ~950 MB Model Into FrameForge"
-                    : "Adım 4 — İnen ~950 MB Modeli FrameForge'a Tak"}
-                </p>
-                <p className="text-zinc-400">
-                  {lang === "en"
-                    ? "Colab outputs a ~950 MB 4-bit Q4_K_M .gguf file. Import it into Ollama with one line and FrameForge auto-detects your custom offline AI!"
-                    : "Colab sana ~950 MB'lık sıkıştırılmış .gguf dosyasını verir. Tek satırla Ollama'ya eklediğinde FrameForge artık %100 sana ait internetsiz modeli otomatik algılar:"}
-                </p>
-                <pre className="p-2.5 rounded-lg bg-[#0b0d12] border border-white/[0.06] text-[10.5px] font-mono text-sky-300 overflow-x-auto">
+              <div className="p-3.5 rounded-xl bg-[#11141b] border border-sky-400/20 space-y-2.5 flex flex-col justify-between">
+                <div className="space-y-2">
+                  <p className="font-semibold text-sky-300">
+                    {lang === "en"
+                      ? "Step 4 — Connect Model to FrameForge (1-Click)"
+                      : "Adım 4 — Modeli FrameForge'a Bağla (Tek Tık)"}
+                  </p>
+                  <p className="text-zinc-400">
+                    {lang === "en"
+                      ? 'Make sure Ollama is installed and running in the background. Click "Import .gguf File" below and select the file you downloaded — FrameForge automatically configures the ChatML Modelfile and activates frameforge-1.5b.'
+                      : 'Bilgisayarında Ollama kurulu ve arka planda açık olsun. Aşağıdaki ".gguf Dosyasını İçe Aktar" butonuna basıp indirdiğin dosyayı seç; FrameForge Modelfile ve sohbet şablonunu kendisi ayarlayıp frameforge-1.5b modelini otomatik aktif eder.'}
+                  </p>
+
+                  {ollamaInstalled === false && (
+                    <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-200">
+                      <span className="flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        {lang === "en"
+                          ? "Ollama not detected on your PC."
+                          : "Ollama kurulu görünmüyor."}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={installingOllama}
+                        onClick={handleAutoInstallOllama}
+                        className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        {installingOllama ? (
+                          <RefreshCw className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Download className="w-3 h-3" />
+                        )}
+                        {installingOllama
+                          ? lang === "en"
+                            ? "Installing..."
+                            : "Kuruluyor..."
+                          : lang === "en"
+                          ? "Auto-Install Ollama"
+                          : "Ollama'yı Otomatik Kur"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    disabled={importingGguf}
+                    onClick={handleImportGguf}
+                    className="ff-btn-primary px-3.5 py-2 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    {importingGguf ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5" />
+                    )}
+                    {importingGguf
+                      ? lang === "en"
+                        ? "Importing into Ollama..."
+                        : "Ollama'ya Kaydediliyor..."
+                      : lang === "en"
+                      ? "Import .gguf File"
+                      : ".gguf Dosyasını İçe Aktar"}
+                  </button>
+
+                  <details className="rounded-lg bg-[#0d1016] border border-white/[0.06] px-2.5 py-1.5">
+                    <summary className="text-[11px] text-zinc-400 hover:text-zinc-200 cursor-pointer flex items-center justify-between select-none">
+                      <span>
+                        {lang === "en"
+                          ? "Advanced / Manual Terminal Setup"
+                          : "Gelişmiş / Manuel Kurulum"}
+                      </span>
+                      <ChevronDown className="w-3 h-3" />
+                    </summary>
+                    <div className="mt-2 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10.5px] text-zinc-400">
+                          {lang === "en"
+                            ? "Run inside the folder containing Modelfile + .gguf:"
+                            : "Modelfile ve .gguf dosyasının bulunduğu klasörde çalıştır:"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText("ollama create frameforge-1.5b -f Modelfile");
+                            setCopiedCmd(true);
+                            setTimeout(() => setCopiedCmd(false), 2000);
+                          }}
+                          className="text-[10.5px] text-sky-400 hover:text-sky-300 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          {copiedCmd ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                          {copiedCmd ? (lang === "en" ? "Copied" : "Kopyalandı") : lang === "en" ? "Copy" : "Kopyala"}
+                        </button>
+                      </div>
+                      <pre className="p-2 rounded-md bg-[#090b10] border border-white/[0.06] text-[10.5px] font-mono text-sky-300 overflow-x-auto">
 {`ollama create frameforge-1.5b -f Modelfile`}
-                </pre>
+                      </pre>
+                    </div>
+                  </details>
+                </div>
               </div>
             </div>
           </div>

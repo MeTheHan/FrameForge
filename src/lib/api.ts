@@ -10,6 +10,7 @@ import type {
   BackgroundHog,
   BiosGuideReport,
   BottleneckAnalysis,
+  BulkOperationResult,
   ConfigDiffPreview,
   DetectedGame,
   DlssScanEntry,
@@ -78,6 +79,11 @@ export const api = {
     invoke<string>("rollback_snapshot", { snapshotId }),
   restoreGameOriginal: (gameId: string) =>
     invoke<string>("restore_game_original", { gameId }),
+  optimizeAllGames: (targetMode: string, bottleneck: BottleneckAnalysis | null) =>
+    invoke<BulkOperationResult>("optimize_all_games", { targetMode, bottleneck }),
+  restoreAllGamesOriginal: () =>
+    invoke<BulkOperationResult>("restore_all_games_original"),
+  detectRunningGame: () => invoke<string | null>("detect_running_game"),
   getLowLevelDiagnostics: () =>
     invoke<LowLevelDiagnostics>("get_low_level_diagnostics"),
   getCachedSiliconBenchmark: () =>
@@ -149,8 +155,17 @@ export const api = {
       lang: lang ?? null,
     }),
   checkOllamaInstalled: () => invoke<boolean>("check_ollama_installed"),
+  installAndStartOllama: () => invoke<string>("install_and_start_ollama"),
   pullOllamaModel: (model: string) =>
     invoke<string>("pull_ollama_model", { model }),
+  pickGgufFile: () => invoke<string | null>("pick_gguf_file"),
+  downloadOfficialFrameforgeModel: () =>
+    invoke<string>("download_official_frameforge_model"),
+  importGgufToOllama: (ggufPath: string, modelName?: string | null) =>
+    invoke<string>("import_gguf_to_ollama", {
+      ggufPath,
+      modelName: modelName ?? null,
+    }),
   listOllamaModels: (endpoint: string) =>
     invoke<string[]>("list_ollama_models", { endpoint }),
   getAiMemory: () => invoke<AiMemoryNote[]>("get_ai_memory"),
@@ -236,6 +251,10 @@ export const api = {
     invoke<UpdateCheckResult>("check_for_updates", {
       repoOverride: repoOverride ?? null,
     }),
+  downloadAndInstallUpdate: (downloadUrl: string) =>
+    invoke<string>("download_and_install_update", { downloadUrl }),
+  prepareTrainingExportFolder: () =>
+    invoke<string>("prepare_training_export_folder"),
   openDistillationFolder: () => invoke<void>("open_distillation_folder"),
   openReleaseUrl: (url: string) => invoke<void>("open_release_url", { url }),
   openWindowsUri: (uri: string) => invoke<void>("open_windows_uri", { uri }),

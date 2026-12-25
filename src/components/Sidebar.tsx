@@ -7,6 +7,9 @@ import {
   ShieldCheck,
   Settings,
   RefreshCw,
+  Sliders,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 import type { ActiveTab } from "../types";
 import { t, type Lang } from "../lib/i18n";
@@ -14,6 +17,10 @@ import { t, type Lang } from "../lib/i18n";
 interface SidebarProps {
   activeTab: ActiveTab;
   lang: Lang;
+  simpleMode: boolean;
+  autoGameBoost: boolean;
+  autoBoostedGame: string | null;
+  onToggleSimpleMode: () => void;
   onSelectTab: (tab: ActiveTab) => void;
   auditIssueCount: number;
   gamesCount: number;
@@ -25,6 +32,10 @@ interface SidebarProps {
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   lang,
+  simpleMode,
+  autoGameBoost,
+  autoBoostedGame,
+  onToggleSimpleMode,
   onSelectTab,
   auditIssueCount,
   gamesCount,
@@ -32,12 +43,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onRescanAll,
   isScanning,
 }) => {
-  const navItems: {
+  const allNavItems: {
     id: ActiveTab;
     label: string;
     icon: React.ReactNode;
     badge?: string | number;
     badgeStyle?: string;
+    proOnly?: boolean;
   }[] = [
     {
       id: "games",
@@ -59,10 +71,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Activity className="w-[18px] h-[18px]" />,
       badge: isPollingTelemetry ? "●" : undefined,
       badgeStyle: "bg-emerald-500/15 text-emerald-400",
+      proOnly: true,
     },
     {
       id: "system",
-      label: t(lang, "navSystem"),
+      label: simpleMode
+        ? lang === "en"
+          ? "Quick Boost"
+          : "Hızlı Boost"
+        : t(lang, "navSystem"),
       icon: <ShieldCheck className="w-[18px] h-[18px]" />,
       badge: auditIssueCount > 0 ? auditIssueCount : undefined,
       badgeStyle: "bg-amber-500/15 text-amber-300",
@@ -74,8 +91,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
   ];
 
+  const navItems = simpleMode
+    ? allNavItems.filter((item) => !item.proOnly)
+    : allNavItems;
+
   return (
     <aside className="w-[228px] shrink-0 h-full flex flex-col border-r border-white/[0.06] bg-[#0f1116] select-none">
+      {/* Simple vs Pro Mode Toggle */}
+      <div className="px-3 pt-3 pb-1">
+        <div className="grid grid-cols-2 p-0.5 rounded-xl bg-[#151821] border border-white/[0.07] text-[11px]">
+          <button
+            type="button"
+            onClick={() => simpleMode || onToggleSimpleMode()}
+            className={`py-1.5 px-2 rounded-lg font-medium flex items-center justify-center gap-1 transition cursor-pointer ${
+              simpleMode
+                ? "bg-[#232938] text-white shadow-sm"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <Sparkles className="w-3 h-3 text-sky-400" />
+            {lang === "en" ? "Simple" : "Basit"}
+          </button>
+          <button
+            type="button"
+            onClick={() => !simpleMode || onToggleSimpleMode()}
+            className={`py-1.5 px-2 rounded-lg font-medium flex items-center justify-center gap-1 transition cursor-pointer ${
+              !simpleMode
+                ? "bg-[#232938] text-white shadow-sm"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            <Sliders className="w-3 h-3 text-amber-300" />
+            {lang === "en" ? "Pro" : "Uzman"}
+          </button>
+        </div>
+      </div>
+
       <nav className="flex-1 p-3 space-y-1.5">
         {navItems.map((item) => {
           const active = activeTab === item.id;
@@ -114,7 +165,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      <div className="p-3.5 border-t border-white/[0.06] space-y-3">
+      <div className="p-3.5 border-t border-white/[0.06] space-y-2.5">
+        {autoGameBoost && (
+          <div
+            className={`px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center gap-2 ${
+              autoBoostedGame
+                ? "bg-amber-500/15 border-amber-400/30 text-amber-200"
+                : "bg-white/[0.03] border-white/[0.06] text-zinc-400"
+            }`}
+          >
+            <Zap
+              className={`w-3.5 h-3.5 shrink-0 ${
+                autoBoostedGame ? "text-amber-300" : "text-emerald-400"
+              }`}
+            />
+            <span className="truncate">
+              {autoBoostedGame
+                ? `Auto-Boost: ${autoBoostedGame}`
+                : lang === "en"
+                ? "Auto Game-Boost Ready"
+                : "Auto-Boost Hazır"}
+            </span>
+          </div>
+        )}
+
         <button
           onClick={onRescanAll}
           disabled={isScanning}
